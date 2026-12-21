@@ -1,4 +1,5 @@
 import Foundation
+import GruvrCommands
 import GruvrEngine
 
 /// Everything a song's notes and sound depend on: settings, chords, styles and every part's
@@ -40,7 +41,6 @@ public enum DocumentStateError: Error, Equatable, CustomStringConvertible {
 }
 
 /// Parts key the controls in JSON as an object: `{"bass": {...}, "horns": {...}}`.
-extension Part: CodingKeyRepresentable {}
 
 extension GrooveDocument {
     /// The current state.

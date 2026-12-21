@@ -82,6 +82,16 @@ public enum Command: Equatable, Sendable {
     }
 }
 
+extension Command {
+    /// Play, stop and loop: they drive playback, not the document, so undo skips them.
+    public var isTransport: Bool {
+        switch self {
+        case .play, .stop, .setLoop: true
+        default: false
+        }
+    }
+}
+
 // MARK: - JSON
 
 /// Commands are flat JSON objects named by `type`, e.g. `{"type": "set_tempo", "bpm": 92}`
@@ -103,16 +113,17 @@ extension Command: Codable {
         }
         func part() throws -> Part { try c.decode(Part.self, forKey: .part) }
         func on() throws -> Bool { try c.decode(Bool.self, forKey: .on) }
-        func style<S: RawRepresentable>(_: S.Type) throws -> S where S.RawValue == String {
+        func style<S: RawRepresentable & CaseIterable>(_: S.Type, orAny: Bool = false) throws -> S where S.RawValue == String {
             let raw = try c.decode(String.self, forKey: .style)
             guard let s = S(rawValue: raw) else {
+                let known = (orAny ? ["any"] : []) + S.allCases.map(\.rawValue)
                 throw DecodingError.dataCorruptedError(forKey: .style, in: c,
-                                                       debugDescription: "Unknown style “\(raw)”")
+                                                       debugDescription: "Unknown style “\(raw)”. Known: \(known.joined(separator: ", "))")
             }
             return s
         }
-        func optionalStyle<S: RawRepresentable>(_ t: S.Type) throws -> S? where S.RawValue == String {
-            try c.decode(String.self, forKey: .style) == "any" ? nil : style(t)
+        func optionalStyle<S: RawRepresentable & CaseIterable>(_ t: S.Type) throws -> S? where S.RawValue == String {
+            try c.decode(String.self, forKey: .style) == "any" ? nil : style(t, orAny: true)
         }
 
         switch kind {

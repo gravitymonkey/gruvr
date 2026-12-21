@@ -1,4 +1,5 @@
 import AppKit
+import GruvrCommands
 import SwiftUI
 
 /// The panel's single-key shortcuts (SPEC §9): space plays and stops, B, H and D refresh the

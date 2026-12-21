@@ -1,7 +1,7 @@
 import Foundation
+import GruvrCommands
 import GruvrEngine
 import Testing
-@testable import GruvrUI
 
 /// The JSON for every command. Anything that drives grüvr (an AI's tool calls, saved files)
 /// relies on these exact shapes, so a change here is a breaking change.

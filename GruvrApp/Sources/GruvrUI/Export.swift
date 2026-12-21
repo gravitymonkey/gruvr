@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import GruvrCommands
 import GruvrEngine
 import UniformTypeIdentifiers
 

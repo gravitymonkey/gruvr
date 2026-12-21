@@ -46,16 +46,3 @@ public struct PartControls: Equatable, Codable, Sendable {
         history = PartHistory(seed: seed)
     }
 }
-
-public enum Part: String, CaseIterable, Codable, Sendable, Identifiable {
-    case bass, horns, drums
-    public var id: String { rawValue }
-
-    public var title: String {
-        switch self {
-        case .bass: "Bass"
-        case .horns: "Horns"
-        case .drums: "Drums"
-        }
-    }
-}

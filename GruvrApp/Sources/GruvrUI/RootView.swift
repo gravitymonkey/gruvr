@@ -7,6 +7,8 @@ public struct RootView: View {
     @State private var player: Player
     @State private var controller: Controller
     @Environment(\.undoManager) private var undoManager
+    /// The local socket the MCP helper talks to (docs/mcp.md).
+    @State private var link: LinkServer?
     private var doc: GrooveDocument { controller.doc }
 
     public init() {
@@ -47,6 +49,26 @@ public struct RootView: View {
         .onChange(of: doc.controls) { player.updateMutes(doc.isAudible) }
         .onChange(of: undoManager, initial: true) { controller.undoManager = undoManager }
         .modifier(PanelKeys(controller: controller))
+        .onAppear(perform: startLink)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+            link?.stop()
+        }
+    }
+
+    /// Starts taking requests from the MCP helper. If that fails (another copy of grüvr has
+    /// the socket), the panel says so and everything else works as usual.
+    private func startLink() {
+        guard link == nil else { return }
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
+        let handler = LinkHandler(controller: controller, appVersion: version,
+                                  endEditing: { NSApp.keyWindow?.makeFirstResponder(nil) })
+        let server = LinkServer { line in handler.handle(line: line) }
+        do {
+            try server.start()
+            link = server
+        } catch {
+            controller.announce("MCP off · \(error)")
+        }
     }
 
     private func reload() {
@@ -153,6 +175,10 @@ struct TransportBar: View {
             VStack(alignment: .trailing, spacing: 6) {
                 if let message = exportError ?? controller.refusal ?? player.errorMessage {
                     LCD { Text(message).font(HW.lcdFont(10)).foregroundStyle(HW.ledRed) }
+                } else if let notice = controller.notice {
+                    LCD { Text(notice.text).font(HW.lcdFont(10)).foregroundStyle(HW.ledAmber).lineLimit(1) }
+                        .frame(maxWidth: 420, alignment: .trailing)
+                        .help(notice.text)
                 }
                 HStack(spacing: 8) {
                     VStack(spacing: 3) {
@@ -187,6 +213,12 @@ struct TransportBar: View {
         .onChange(of: doc.swing, initial: true) { swing = doc.swing }
         .onChange(of: doc.key, initial: true) { key = doc.key }
         .onChange(of: doc.tempo, initial: true) { tempoText = Controller.number(doc.tempo) }
+        // A notice from the MCP link stays up for a few seconds.
+        .task(id: controller.notice?.serial) {
+            guard let serial = controller.notice?.serial else { return }
+            try? await Task.sleep(for: .seconds(6))
+            controller.clearNotice(serial)
+        }
     }
 }
 

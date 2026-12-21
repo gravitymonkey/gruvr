@@ -1,4 +1,5 @@
 import Foundation
+import GruvrCommands
 import GruvrEngine
 import Observation
 
@@ -34,9 +35,6 @@ public struct Outcome: Equatable, Sendable {
 @MainActor
 @Observable
 public final class Controller {
-    nonisolated public static let tempoRange = 40.0...240.0
-    nonisolated public static let swingRange = 0.0...0.5
-    nonisolated public static let variationRange = 0.0...1.0
 
     /// How many batches undo reaches back.
     public static let undoLimit = 100
@@ -58,6 +56,27 @@ public final class Controller {
 
     /// Why the panel's last command was refused, until one goes through.
     public private(set) var refusal: String?
+
+    /// A short message for the panel about a change that came from elsewhere, such as an AI
+    /// over MCP. The panel shows it for a few seconds.
+    public struct Notice: Equatable, Sendable {
+        public var text: String
+        /// Tells two notices with the same text apart, so each gets its full time on screen.
+        public var serial: Int
+    }
+
+    public private(set) var notice: Notice?
+    @ObservationIgnored private var noticeSerial = 0
+
+    public func announce(_ text: String) {
+        noticeSerial += 1
+        notice = Notice(text: text, serial: noticeSerial)
+    }
+
+    /// Clears the notice if it's still the one shown.
+    public func clearNotice(_ serial: Int) {
+        if notice?.serial == serial { notice = nil }
+    }
 
     public private(set) var undoStack: [Step] = []
     public private(set) var redoStack: [Step] = []
@@ -120,6 +139,18 @@ public final class Controller {
     /// Registers one undo (or redo) with the window's undo manager. Running it registers the
     /// opposite, so the menu can go back and forth.
     private func link(_ manager: UndoManager, name: String, undoing: Bool) {
+        // A click or key press already has a group open. A change from elsewhere (the MCP
+        // link) doesn't, so open one just around this registration: a whole batch is then
+        // one undo, and a batch that changes nothing leaves no empty group behind. Automatic
+        // grouping is off meanwhile: with it on, opening a group also opens an outer one that
+        // only the next click or key press closes, so every AI change until then would pile
+        // into one undo.
+        let ownGroup = manager.groupingLevel == 0
+        let byEvent = manager.groupsByEvent
+        if ownGroup {
+            manager.groupsByEvent = false
+            manager.beginUndoGrouping()
+        }
         manager.registerUndo(withTarget: self) { controller in
             MainActor.assumeIsolated {
                 guard (undoing ? controller.undo() : controller.redo()) != nil else { return }
@@ -127,6 +158,10 @@ public final class Controller {
             }
         }
         manager.setActionName(name)
+        if ownGroup {
+            manager.endUndoGrouping()
+            manager.groupsByEvent = byEvent
+        }
     }
 
     /// The menu's name for a batch: its one change, or a count.
@@ -284,22 +319,8 @@ public final class Controller {
         }
     }
 
-    /// "92", or "92.5" when it isn't whole.
-    nonisolated static func number(_ x: Double) -> String {
-        x == x.rounded() ? String(Int(x)) : String(format: "%g", x)
-    }
-
-    nonisolated static func percent(_ x: Double) -> String { number((x * 100).rounded()) + "%" }
-}
-
-extension Command {
-    /// Play, stop and loop: they drive playback, not the document, so undo skips them.
-    public var isTransport: Bool {
-        switch self {
-        case .play, .stop, .setLoop: true
-        default: false
-        }
-    }
+    static func number(_ x: Double) -> String { NumberText.plain(x) }
+    static func percent(_ x: Double) -> String { NumberText.percent(x) }
 }
 
 // MARK: Checking
@@ -309,6 +330,11 @@ extension Command {
 private struct Simulation {
     var bars: Int
     var controls: [Part: PartControls]
+
+    /// "40 to 240", for refusals.
+    private func range(_ r: ClosedRange<Double>) -> String {
+        "\(NumberText.plain(r.lowerBound)) to \(NumberText.plain(r.upperBound))"
+    }
 
     /// Why the command can't be applied at this point in the batch, or nil if it can.
     mutating func check(_ command: Command) -> String? {
@@ -337,17 +363,17 @@ private struct Simulation {
             }
 
         case .setBars(let n):
-            guard GrooveDocument.barChoices.contains(n) else {
-                return "Bars must be one of " + GrooveDocument.barChoices.map(String.init).joined(separator: ", ")
+            guard Limits.bars.contains(n) else {
+                return "Bars must be one of " + Limits.bars.map(String.init).joined(separator: ", ")
             }
             bars = n
 
         case .setTempo(let bpm):
-            guard Controller.tempoRange.contains(bpm) else { return "Tempo must be from 40 to 240 BPM" }
+            guard Limits.tempo.contains(bpm) else { return "Tempo must be from \(range(Limits.tempo)) BPM" }
         case .setSwing(let amount):
-            guard Controller.swingRange.contains(amount) else { return "Swing must be from 0 to 0.5" }
+            guard Limits.swing.contains(amount) else { return "Swing must be from \(range(Limits.swing))" }
         case .setVariation(let amount):
-            guard Controller.variationRange.contains(amount) else { return "Variation must be from 0 to 1" }
+            guard Limits.variation.contains(amount) else { return "Variation must be from \(range(Limits.variation))" }
 
         case .refresh(let part):
             controls[part]!.history.push(0)

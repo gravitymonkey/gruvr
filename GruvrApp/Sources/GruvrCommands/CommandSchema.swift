@@ -48,6 +48,52 @@ extension JSONValue: ExpressibleByStringLiteral, ExpressibleByArrayLiteral, Expr
     public init(integerLiteral n: Int) { self = .number(Double(n)) }
 }
 
+extension JSONValue {
+    /// Checks this value against the parts of JSON Schema the command schemas use (type,
+    /// enum, minimum, maximum, required, properties, additionalProperties, items, minItems,
+    /// anyOf). Returns what's wrong, or nothing.
+    public func violations(of schema: JSONValue, at path: String = "$") -> [String] {
+        let value = self
+        guard case .object(let s) = schema else { return ["\(path): schema isn't an object"] }
+        var problems: [String] = []
+        if case .array(let options)? = s["anyOf"] {
+            if !options.contains(where: { value.violations(of: $0, at: path).isEmpty }) { problems.append("\(path): matches no anyOf option") }
+        }
+        if case .string(let type)? = s["type"] {
+            let ok: Bool
+            switch (type, value) {
+            case ("object", .object), ("array", .array), ("string", .string), ("boolean", .bool), ("number", .number): ok = true
+            case ("integer", .number(let n)): ok = n == n.rounded()
+            default: ok = false
+            }
+            if !ok { return problems + ["\(path): expected \(type)"] }
+        }
+        if case .array(let allowed)? = s["enum"], !allowed.contains(value) { problems.append("\(path): \(value) not in enum") }
+        if case .number(let n) = value {
+            if case .number(let min)? = s["minimum"], n < min { problems.append("\(path): below \(min)") }
+            if case .number(let max)? = s["maximum"], n > max { problems.append("\(path): above \(max)") }
+        }
+        if case .object(let o) = value {
+            let properties: [String: JSONValue]
+            if case .object(let p)? = s["properties"] { properties = p } else { properties = [:] }
+            if case .array(let required)? = s["required"] {
+                for case .string(let name) in required where o[name] == nil { problems.append("\(path): missing \(name)") }
+            }
+            for (name, v) in o {
+                if let p = properties[name] { problems += v.violations(of: p, at: "\(path).\(name)") }
+                else if s["additionalProperties"] == .bool(false) { problems.append("\(path): unexpected \(name)") }
+            }
+        }
+        if case .array(let items) = value {
+            if case .number(let min)? = s["minItems"], Double(items.count) < min { problems.append("\(path): too few items") }
+            if let itemSchema = s["items"] {
+                for (i, item) in items.enumerated() { problems += item.violations(of: itemSchema, at: "\(path)[\(i)]") }
+            }
+        }
+        return problems
+    }
+}
+
 // MARK: - Command schemas
 
 /// JSON Schemas for the commands (docs/command-layer.md, step 6), so an AI knows exactly
@@ -73,7 +119,7 @@ public enum CommandSchema {
                 return ["type": "string",
                         "description": .string("Bars split by |, e.g. \"Em7 | A7 | Em7 | A7 Bb7\". One chord fills the bar, two land on beats 1 and 3, four give each beat (. holds the chord before). A blank bar keeps the chord before it. The number of bars must be one of \(Self.barList), and sets the section's length.")]
             case .bar:
-                return ["type": "integer", "minimum": 1, "maximum": .number(Double(GrooveDocument.barChoices.last!)),
+                return ["type": "integer", "minimum": 1, "maximum": .number(Double(Limits.bars.last!)),
                         "description": "The bar, counting from 1. Must be within the section's current length."]
             case .beat:
                 return ["type": "integer", "minimum": 1, "maximum": 4, "description": "The beat in the bar, 1 to 4."]
@@ -81,14 +127,14 @@ public enum CommandSchema {
                 return ["type": "string",
                         "description": "A chord symbol such as \"Cmaj7\", \"F#m7b5\", \"Bb7\" or \"G7#9\", or \"\" to clear the beat so the chord before carries on. Bar 1 beat 1 can't be cleared."]
             case .bars:
-                return ["type": "integer", "enum": .array(GrooveDocument.barChoices.map { .number(Double($0)) }),
+                return ["type": "integer", "enum": .array(Limits.bars.map { .number(Double($0)) }),
                         "description": "The section's length in bars. Longer keeps the chords and carries the last one on; shorter cuts the end."]
             case .bpm:
-                return range(Controller.tempoRange, "Tempo in beats per minute. Changes playback and export only, not the notes.")
+                return range(Limits.tempo, "Tempo in beats per minute. Changes playback and export only, not the notes.")
             case .swing:
-                return range(Controller.swingRange, "Swing of the off-beat 16ths: 0 is straight, 0.5 the most. Changes playback and export only.")
+                return range(Limits.swing, "Swing of the off-beat 16ths: 0 is straight, 0.5 the most. Changes playback and export only.")
             case .variation:
-                return range(Controller.variationRange, "How far the parts stray from repeating their 4-bar riff: 0 tight, 1 loose. The default is \(Controller.number(Variation.default)).")
+                return range(Limits.variation, "How far the parts stray from repeating their 4-bar riff: 0 tight, 1 loose. The default is \(NumberText.plain(Variation.default)).")
             case .key:
                 return ["type": "string", "description": "The key's name for display, e.g. \"E MIN\". It doesn't change the notes; the chords do."]
             case .bassStyle:
@@ -111,7 +157,7 @@ public enum CommandSchema {
             ["type": "number", "minimum": .number(r.lowerBound), "maximum": .number(r.upperBound), "description": .string(description)]
         }
 
-        private static var barList: String { GrooveDocument.barChoices.map(String.init).joined(separator: ", ") }
+        private static var barList: String { Limits.bars.map(String.init).joined(separator: ", ") }
     }
 
     /// The fields each command carries, besides `type`. All are required.

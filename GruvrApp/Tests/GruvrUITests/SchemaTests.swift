@@ -1,92 +1,15 @@
 import Foundation
+import GruvrCommands
 import GruvrEngine
 import Testing
 @testable import GruvrUI
-
-/// Checks a JSON value against the parts of JSON Schema the command schemas use. Returns
-/// what's wrong, or nothing.
-func violations(_ value: JSONValue, _ schema: JSONValue, at path: String = "$") -> [String] {
-    guard case .object(let s) = schema else { return ["\(path): schema isn't an object"] }
-    var problems: [String] = []
-    if case .array(let options)? = s["anyOf"] {
-        if !options.contains(where: { violations(value, $0, at: path).isEmpty }) { problems.append("\(path): matches no anyOf option") }
-    }
-    if case .string(let type)? = s["type"] {
-        let ok: Bool
-        switch (type, value) {
-        case ("object", .object), ("array", .array), ("string", .string), ("boolean", .bool), ("number", .number): ok = true
-        case ("integer", .number(let n)): ok = n == n.rounded()
-        default: ok = false
-        }
-        if !ok { return problems + ["\(path): expected \(type)"] }
-    }
-    if case .array(let allowed)? = s["enum"], !allowed.contains(value) { problems.append("\(path): \(value) not in enum") }
-    if case .number(let n) = value {
-        if case .number(let min)? = s["minimum"], n < min { problems.append("\(path): below \(min)") }
-        if case .number(let max)? = s["maximum"], n > max { problems.append("\(path): above \(max)") }
-    }
-    if case .object(let o) = value {
-        let properties: [String: JSONValue]
-        if case .object(let p)? = s["properties"] { properties = p } else { properties = [:] }
-        if case .array(let required)? = s["required"] {
-            for case .string(let name) in required where o[name] == nil { problems.append("\(path): missing \(name)") }
-        }
-        for (name, v) in o {
-            if let p = properties[name] { problems += violations(v, p, at: "\(path).\(name)") }
-            else if s["additionalProperties"] == .bool(false) { problems.append("\(path): unexpected \(name)") }
-        }
-    }
-    if case .array(let items) = value {
-        if case .number(let min)? = s["minItems"], Double(items.count) < min { problems.append("\(path): too few items") }
-        if let itemSchema = s["items"] {
-            for (i, item) in items.enumerated() { problems += violations(item, itemSchema, at: "\(path)[\(i)]") }
-        }
-    }
-    return problems
-}
 
 private func json(_ command: Command) throws -> JSONValue {
     try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(command))
 }
 
-@Suite struct SchemaTests {
-    @Test(arguments: pinned.indices)
-    func everyCommandMatchesItsOwnSchemaAndNoOther(i: Int) throws {
-        let command = pinned[i].0
-        let value = try json(command)
-        #expect(violations(value, CommandSchema.schema(command.kind)) == [])
-        for other in Command.Kind.allCases where other != command.kind {
-            #expect(!violations(value, CommandSchema.schema(other)).isEmpty, "\(command.kind) also matches \(other)")
-        }
-    }
-
-    @Test func aBatchOfEveryCommandMatchesTheToolSchema() throws {
-        let batch: JSONValue = ["commands": .array(try pinned.map { try json($0.0) })]
-        #expect(violations(batch, CommandSchema.batch) == [])
-        #expect(!violations(["commands": []], CommandSchema.batch).isEmpty)
-        #expect(!violations(["commands": [["type": "make_it_funky"]]], CommandSchema.batch).isEmpty)
-        #expect(!violations(["commands": [["type": "set_tempo", "bpm": 92, "feel": "loose"]]], CommandSchema.batch).isEmpty)
-    }
-
-    @Test func theSchemaFieldsAreExactlyTheEncodedFields() throws {
-        for (command, _) in pinned {
-            guard case .object(let o) = try json(command) else { Issue.record("not an object"); continue }
-            #expect(Set(o.keys) == Set(["type"] + CommandSchema.fields(command.kind).map(\.name)), "\(command.kind)")
-        }
-    }
-
-    @Test func everyStyleTheSchemaAllowsDecodes() throws {
-        for (kind, field) in [(Command.Kind.setBassStyle, CommandSchema.Field.bassStyle), (.setHornStyle, .hornStyle), (.setDrumStyle, .drumStyle)] {
-            guard case .object(let s) = field.schema, case .array(let names)? = s["enum"] else { Issue.record("no enum"); continue }
-            for case .string(let name) in names {
-                let data = try JSONEncoder().encode(JSONValue.object(["type": .string(kind.rawValue), "style": .string(name)]))
-                #expect(throws: Never.self) { try JSONDecoder().decode(Command.self, from: data) }
-            }
-            #expect(names.count == (kind == .setHornStyle ? HornStyle.allCases.count
-                                    : kind == .setBassStyle ? BassStyle.allCases.count + 1 : DrumStyle.allCases.count + 1))
-        }
-    }
-
+/// The schema and the controller read the same limits; this checks they agree.
+@Suite struct SchemaControllerTests {
     /// The schema and the controller agree on every limit: what one refuses, so does the other.
     @MainActor @Test(arguments: [
         (Command.setTempo(40), true), (.setTempo(240), true), (.setTempo(39.5), false), (.setTempo(240.5), false),
@@ -97,18 +20,11 @@ private func json(_ command: Command) throws -> JSONValue {
         (.setChord(bar: 0, beat: 1, chord: "D9"), false),
     ])
     func schemaAndControllerAgree(command: Command, valid: Bool) throws {
-        let schemaOK = violations(try json(command), CommandSchema.schema(command.kind)).isEmpty
+        let schemaOK = try json(command).violations(of: CommandSchema.schema(command.kind)).isEmpty
         let controller = Controller(doc: GrooveDocument(), transport: FakeTransport())
         let controllerOK = (try? controller.perform(command)) != nil
         #expect(schemaOK == valid)
         #expect(controllerOK == valid)
-    }
-
-    @Test func theToolSchemaIsPlainJSON() throws {
-        let text = CommandSchema.batch.text
-        let back = try JSONDecoder().decode(JSONValue.self, from: Data(text.utf8))
-        #expect(back == CommandSchema.batch)
-        for kind in Command.Kind.allCases { #expect(text.contains("\"\(kind.rawValue)\"")) }
     }
 }
 

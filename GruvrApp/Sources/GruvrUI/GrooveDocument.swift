@@ -1,30 +1,7 @@
 import Foundation
+import GruvrCommands
 import GruvrEngine
 import Observation
-
-/// The horn style menu (SPEC §1): Any, Stabs, Call-and-response, Chords + punch.
-public enum HornStyle: String, CaseIterable, Codable, Sendable, Identifiable {
-    case any, stabs, call, punch
-    public var id: String { rawValue }
-
-    public var form: HornForm? {
-        switch self {
-        case .any: nil
-        case .stabs: .stabs
-        case .call: .call
-        case .punch: .padPunch
-        }
-    }
-
-    public var title: String {
-        switch self {
-        case .any: "Any"
-        case .stabs: "Stabs"
-        case .call: "Call-and-response"
-        case .punch: "Chords + punch"
-        }
-    }
-}
 
 /// The parts as generated: everything the piano roll and playback need.
 public struct Arrangement: Equatable, Sendable {
@@ -42,7 +19,7 @@ public struct Arrangement: Equatable, Sendable {
 @MainActor
 @Observable
 public final class GrooveDocument {
-    nonisolated public static let barChoices = [4, 8, 12, 16, 20, 24, 28, 32]
+    nonisolated public static let barChoices = Limits.bars
 
     // MARK: Settings
     /// Tempo and swing change only playback and export, not the notes.

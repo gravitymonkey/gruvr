@@ -149,7 +149,8 @@ See `swift run gruvr --help` for every option.
 | Folder | What it holds |
 |---|---|
 | `GruvrEngine/` | The generators as a Swift package with no UI or audio code, its tests and the CLI |
-| `GruvrApp/` | The SwiftUI app: the `GruvrUI` package plus `App/` (entry point, icon, XcodeGen spec) |
+| `GruvrApp/` | The SwiftUI app: the `GruvrUI` library, `GruvrCommands` (the commands, their schemas and the state report, shared with the MCP helper) and `App/` (entry point, icon, XcodeGen spec) |
+| `GruvrMCP/` | `gruvr-mcp`, the helper an MCP client such as Claude Code runs to drive the open grüvr (see `docs/mcp.md`). Needs macOS 15 |
 | `SPEC.md` | The musical rules and how the app should behave |
 | `reference/` | The original Python implementation the engine was ported from |
 | `fixtures/`, `history/`, `best_midi/` | Test targets, listening-test ratings and the best-rated takes |

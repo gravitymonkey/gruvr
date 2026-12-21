@@ -20,7 +20,7 @@ instruments, and MIDI export.
 
 ## Working agreements
 
-- Put the engine in a Swift package (`GrooveEngine`) with no UI or audio dependencies,
+- Put the engine in a Swift package (`GruvrEngine`) with no UI or audio dependencies,
   fully unit-tested. Build the app on top of it.
 - Use a seeded RNG everywhere, so every take is reproducible from its seed.
 - Follow the milestone order in SPEC §9. Start with the engine and its tests. Then a CLI

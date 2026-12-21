@@ -45,7 +45,7 @@ reproducible. A project stores seeds, not notes, plus the notes as a cache.
 
 ## 2. Architecture
 
-- **SwiftUI app with a pure `GrooveEngine` Swift package.** The package has no UI and no audio
+- **SwiftUI app with a pure `GruvrEngine` Swift package.** The package has no UI and no audio
   and is fully unit-tested. It holds `ChordParser`, `Harmony`, `BassGenerator`,
   `HornGenerator`, `DrumGenerator`, `Scoring` and `MIDIWriter`.
 - **Seeded RNG:** use one explicit seeded generator (for example SplitMix64), never
@@ -422,7 +422,7 @@ the 15% fill only where the bass fills, and hats that drop out under the fill's 
 
 ## 9. Milestones
 
-1. `GrooveEngine` package: chord parser, harmony grid, bass generator plus scoring, with unit
+1. `GruvrEngine` package: chord parser, harmony grid, bass generator plus scoring, with unit
    and calibration tests passing.
 2. MIDI writer plus export. Write a CLI that prints a take and writes `.mid`, to check by ear
    in Logic.

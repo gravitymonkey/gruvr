@@ -13,6 +13,7 @@ the bar, two land on beats 1 and 3, four give each beat (. holds):
 Options:
   --style S     bass style: any (default), sparse, finger, slap or chromatic
   --horns H     any (default), stabs, call, punch, pads, or off
+  --voicing V   horn voicing: any (default), close, cluster or close9
   --drums D     take (default: varied each seed), standard (the tested defaults), or off
   --drum-style S  tight (default: the tested pattern), sixteenths, ghost_notes, half_time,
                 four_on_the_floor, sparse, or any
@@ -35,6 +36,7 @@ struct Options {
     var style: BassStyle?
     var horns = true
     var hornForm: HornForm?
+    var hornVoicing: HornVoicing?
     var drums = "take"
     var drumStyle: DrumStyle? = .tight
     var variation = Variation.default
@@ -85,6 +87,11 @@ func parse(_ args: [String]) -> Options {
             case "pads": o.hornForm = .pads
             case let v: fail("unknown horn form “\(v)”: use any, stabs, call, punch, pads or off")
             }
+        case "--voicing":
+            let v = value(a).lowercased()
+            if v == "any" { o.hornVoicing = nil }
+            else if let s = HornVoicing(rawValue: v) { o.hornVoicing = s }
+            else { fail("--voicing: use any, " + HornVoicing.allCases.map(\.rawValue).joined(separator: ", ")) }
         case "--drums":
             o.drums = value(a).lowercased()
             guard ["take", "standard", "off"].contains(o.drums) else { fail("--drums: use take, standard or off") }
@@ -183,7 +190,7 @@ for k in 0..<o.takes {
     let seed = o.seed + UInt64(k)
     let take = BassGenerator.take(harmony: harmony, style: o.style, seed: seed, variation: o.variation, selection: o.best ? .best : .refresh)
     let line = take.line
-    let horns = o.horns ? HornGenerator.part(harmony: harmony, bass: line, form: o.hornForm,
+    let horns = o.horns ? HornGenerator.part(harmony: harmony, bass: line, form: o.hornForm, voicing: o.hornVoicing,
                                                  variation: o.variation, seed: seed) : nil
     let drums: DrumPart? = switch o.drums {
     case "off": nil

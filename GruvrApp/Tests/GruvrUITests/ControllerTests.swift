@@ -69,6 +69,22 @@ import Testing
         #expect(try changes(c, .setHornStyle(.call)) == [])
     }
 
+    @Test func hornVoicing() async throws {
+        let (c, doc, _) = make()
+        #expect(try changes(c, .setHornVoicing(.close9)) == ["Horn voicing: Close 9"])
+        #expect(try changes(c, .setHornVoicing(.close9)) == [])
+        for _ in 0..<5 {
+            try c.perform(.refresh(.horns))
+            await doc.settle()
+            #expect(doc.arrangement?.horns.genes.voicing == .close9)
+        }
+        #expect(c.stateReport.parts["horns"]?.voicing == "close9" && c.stateReport.parts["bass"]?.voicing == nil)
+        #expect(try changes(c, .setHornVoicing(nil)) == ["Horn voicing: Any"])
+        #expect(c.stateReport.parts["horns"]?.voicing == "any")
+        c.undo()
+        #expect(doc.hornVoicing == .close9)
+    }
+
     @Test func takes() throws {
         let (c, doc, _) = make()
         #expect(try changes(c, .refresh(.horns)) == ["New horns take (2 / 2)"])

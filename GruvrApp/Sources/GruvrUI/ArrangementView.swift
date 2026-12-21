@@ -179,6 +179,13 @@ struct PartPanel: View {
                     label: doc.hornStyle.title.uppercased(), width: 150) {
                 ForEach(HornStyle.allCases) { Text($0.title).tag($0) }
             }
+            // No room for a label beside it, so on Any the menu shows its own name.
+            LCDMenu(selection: Binding(get: { doc.hornVoicing }, set: { controller.send(.setHornVoicing($0)) }),
+                    label: (doc.hornVoicing?.title ?? "Voicing").uppercased(), width: 90) {
+                Text("Any").tag(HornVoicing?.none)
+                ForEach(HornVoicing.allCases, id: \.self) { Text($0.title).tag(HornVoicing?.some($0)) }
+            }
+            .help("How the horns stack each chord; Any lets each take pick")
         case .drums:
             Silk("Style")
             LCDMenu(selection: Binding(get: { doc.drumStyle }, set: { controller.send(.setDrumStyle($0)) }),

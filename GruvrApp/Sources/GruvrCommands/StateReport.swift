@@ -7,6 +7,8 @@ public struct StateReport: Codable, Equatable, Sendable {
     public struct PartState: Codable, Equatable, Sendable {
         /// As in `set_bass_style` and the others; `"any"` lets each take pick.
         public var style: String
+        /// The horns' setting, as in `set_horn_voicing`; nil for the other parts.
+        public var voicing: String?
         /// Which take is current, from 1, of how many.
         public var take: Int
         public var takes: Int
@@ -16,8 +18,8 @@ public struct StateReport: Codable, Equatable, Sendable {
         /// How the current take came out; nil while there are no notes.
         public var summary: String?
 
-        public init(style: String, take: Int, takes: Int, locked: Bool, muted: Bool, soloed: Bool, summary: String?) {
-            self.style = style; self.take = take; self.takes = takes
+        public init(style: String, voicing: String? = nil, take: Int, takes: Int, locked: Bool, muted: Bool, soloed: Bool, summary: String?) {
+            self.style = style; self.voicing = voicing; self.take = take; self.takes = takes
             self.locked = locked; self.muted = muted; self.soloed = soloed; self.summary = summary
         }
     }

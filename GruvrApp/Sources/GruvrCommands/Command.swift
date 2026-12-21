@@ -17,6 +17,7 @@ public enum Command: Equatable, Sendable {
     // Styles: nil means Any.
     case setBassStyle(BassStyle?)
     case setHornStyle(HornStyle)
+    case setHornVoicing(HornVoicing?)
     case setDrumStyle(DrumStyle?)
     // Takes
     case refresh(Part)
@@ -43,6 +44,7 @@ public enum Command: Equatable, Sendable {
         case setVariation = "set_variation"
         case setBassStyle = "set_bass_style"
         case setHornStyle = "set_horn_style"
+        case setHornVoicing = "set_horn_voicing"
         case setDrumStyle = "set_drum_style"
         case refresh
         case refreshAll = "refresh_all"
@@ -67,6 +69,7 @@ public enum Command: Equatable, Sendable {
         case .setVariation: .setVariation
         case .setBassStyle: .setBassStyle
         case .setHornStyle: .setHornStyle
+        case .setHornVoicing: .setHornVoicing
         case .setDrumStyle: .setDrumStyle
         case .refresh: .refresh
         case .refreshAll: .refreshAll
@@ -100,7 +103,7 @@ extension Command {
 /// them), so CommandTests pins every one.
 extension Command: Codable {
     enum Key: String, CodingKey {
-        case type, text, bar, beat, chord, bars, bpm, amount, key, style, part, on
+        case type, text, bar, beat, chord, bars, bpm, amount, key, style, voicing, part, on
     }
 
     public init(from decoder: Decoder) throws {
@@ -113,17 +116,17 @@ extension Command: Codable {
         }
         func part() throws -> Part { try c.decode(Part.self, forKey: .part) }
         func on() throws -> Bool { try c.decode(Bool.self, forKey: .on) }
-        func style<S: RawRepresentable & CaseIterable>(_: S.Type, orAny: Bool = false) throws -> S where S.RawValue == String {
-            let raw = try c.decode(String.self, forKey: .style)
+        func style<S: RawRepresentable & CaseIterable>(_: S.Type, orAny: Bool = false, key: Key = .style) throws -> S where S.RawValue == String {
+            let raw = try c.decode(String.self, forKey: key)
             guard let s = S(rawValue: raw) else {
                 let known = (orAny ? ["any"] : []) + S.allCases.map(\.rawValue)
-                throw DecodingError.dataCorruptedError(forKey: .style, in: c,
-                                                       debugDescription: "Unknown style “\(raw)”. Known: \(known.joined(separator: ", "))")
+                throw DecodingError.dataCorruptedError(forKey: key, in: c,
+                                                       debugDescription: "Unknown \(key.rawValue) “\(raw)”. Known: \(known.joined(separator: ", "))")
             }
             return s
         }
-        func optionalStyle<S: RawRepresentable & CaseIterable>(_ t: S.Type) throws -> S? where S.RawValue == String {
-            try c.decode(String.self, forKey: .style) == "any" ? nil : style(t, orAny: true)
+        func optionalStyle<S: RawRepresentable & CaseIterable>(_ t: S.Type, key: Key = .style) throws -> S? where S.RawValue == String {
+            try c.decode(String.self, forKey: key) == "any" ? nil : style(t, orAny: true, key: key)
         }
 
         switch kind {
@@ -138,6 +141,7 @@ extension Command: Codable {
         case .setVariation: self = .setVariation(try c.decode(Double.self, forKey: .amount))
         case .setBassStyle: self = .setBassStyle(try optionalStyle(BassStyle.self))
         case .setHornStyle: self = .setHornStyle(try style(HornStyle.self))
+        case .setHornVoicing: self = .setHornVoicing(try optionalStyle(HornVoicing.self, key: .voicing))
         case .setDrumStyle: self = .setDrumStyle(try optionalStyle(DrumStyle.self))
         case .refresh: self = .refresh(try part())
         case .refreshAll: self = .refreshAll
@@ -167,6 +171,7 @@ extension Command: Codable {
         case .setKey(let key): try c.encode(key, forKey: .key)
         case .setBassStyle(let s): try c.encode(s?.rawValue ?? "any", forKey: .style)
         case .setHornStyle(let s): try c.encode(s.rawValue, forKey: .style)
+        case .setHornVoicing(let v): try c.encode(v?.rawValue ?? "any", forKey: .voicing)
         case .setDrumStyle(let s): try c.encode(s?.rawValue ?? "any", forKey: .style)
         case .refresh(let p), .back(let p), .forward(let p): try c.encode(p, forKey: .part)
         case .setLocked(let p, let on), .setMuted(let p, let on), .setSoloed(let p, let on):

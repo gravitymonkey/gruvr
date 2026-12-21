@@ -17,7 +17,7 @@ as on the panel.
 |---|---|
 | Chords | `setProgression(text)`, `setChord(bar, beat, chord)`, `setBars(n)` |
 | Song | `setTempo(bpm)`, `setSwing(amount)`, `setKey(text)`, `setVariation(amount)` |
-| Styles | `setBassStyle(style?)`, `setHornStyle(style)`, `setDrumStyle(style?)` (nil = Any) |
+| Styles | `setBassStyle(style?)`, `setHornStyle(style)`, `setHornVoicing(voicing?)`, `setDrumStyle(style?)` (nil = Any) |
 | Takes | `refresh(part)`, `refreshAll`, `back(part)`, `forward(part)` |
 | Mixer | `setLocked(part, on)`, `setMuted(part, on)`, `setSoloed(part, on)` |
 | Transport | `play`, `stop`, `setLoop(on)` |

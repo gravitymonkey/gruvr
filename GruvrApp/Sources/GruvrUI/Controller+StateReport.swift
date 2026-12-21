@@ -42,7 +42,8 @@ extension Controller {
             parts: Dictionary(uniqueKeysWithValues: Part.allCases.map { part in
                 let c = doc.control(part)
                 return (part.rawValue, StateReport.PartState(
-                    style: style(part), take: c.history.index + 1, takes: c.history.seeds.count,
+                    style: style(part), voicing: part == .horns ? doc.hornVoicing?.rawValue ?? "any" : nil,
+                    take: c.history.index + 1, takes: c.history.seeds.count,
                     locked: c.locked, muted: c.muted, soloed: c.soloed, summary: a?.summary(of: part)))
             }),
             playing: transport.isPlaying, loop: transport.loop,

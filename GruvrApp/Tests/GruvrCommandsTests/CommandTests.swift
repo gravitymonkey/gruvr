@@ -16,6 +16,8 @@ let pinned: [(Command, String)] = [
     (.setBassStyle(.slap), #"{"style":"slap","type":"set_bass_style"}"#),
     (.setBassStyle(nil), #"{"style":"any","type":"set_bass_style"}"#),
     (.setHornStyle(.call), #"{"style":"call","type":"set_horn_style"}"#),
+    (.setHornVoicing(.close9), #"{"type":"set_horn_voicing","voicing":"close9"}"#),
+    (.setHornVoicing(nil), #"{"type":"set_horn_voicing","voicing":"any"}"#),
     (.setDrumStyle(.halfTime), #"{"style":"half_time","type":"set_drum_style"}"#),
     (.setDrumStyle(nil), #"{"style":"any","type":"set_drum_style"}"#),
     (.refresh(.horns), #"{"part":"horns","type":"refresh"}"#),
@@ -77,6 +79,9 @@ let pinned: [(Command, String)] = [
     @Test func badValuesAreRejected() {
         #expect(throws: DecodingError.self) { try decode(#"{"type": "set_drum_style", "style": "polka"}"#) }
         #expect(throws: DecodingError.self) { try decode(#"{"type": "refresh", "part": "kazoo"}"#) }
+        #expect {
+            try decode(#"{"type": "set_horn_voicing", "voicing": "spread"}"#)
+        } throws: { "\($0)".contains("Unknown voicing “spread”. Known: any, close, cluster, close9") }
         #expect(throws: DecodingError.self) { try decode(#"{"type": "set_tempo"}"#) }
     }
 }

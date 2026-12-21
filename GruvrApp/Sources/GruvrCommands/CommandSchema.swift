@@ -102,13 +102,14 @@ extension JSONValue {
 public enum CommandSchema {
     /// One field a command can carry.
     public enum Field: String, CaseIterable, Sendable {
-        case text, bar, beat, chord, bars, bpm, swing, variation, key, bassStyle, hornStyle, drumStyle, part, on
+        case text, bar, beat, chord, bars, bpm, swing, variation, key, bassStyle, hornStyle, hornVoicing, drumStyle, part, on
 
         /// The field's JSON name. Swing and variation both use `amount`, styles use `style`.
         public var name: String {
             switch self {
             case .swing, .variation: "amount"
             case .bassStyle, .hornStyle, .drumStyle: "style"
+            case .hornVoicing: "voicing"
             default: rawValue
             }
         }
@@ -143,6 +144,9 @@ public enum CommandSchema {
             case .hornStyle:
                 return ["type": "string", "enum": .array(HornStyle.allCases.map { .string($0.rawValue) }),
                         "description": "\"any\" lets each take pick, and may also pick held chords throughout. stabs: short stabs. call: held chords in bars 1 and 3 of each 4, stabs in bars 2 and 4. punch: a held chord cut off by one stab between beat 3 and beat 4."]
+            case .hornVoicing:
+                return ["type": "string", "enum": .array((["any"] + HornVoicing.allCases.map(\.rawValue)).map(JSONValue.string)),
+                        "description": "How the three horns stack each chord, for the whole part. \"any\" lets each take pick. All are tight, within about a 5th. close: the 3rd, 5th and 7th. cluster: the 7th, 9th and 3rd on minor chords; the 13th, 7th and 3rd on the others. close9: the 5th, 7th and 9th, with no 3rd. There are no wide voicings, and one chord can't have its own."]
             case .drumStyle:
                 return ["type": "string", "enum": .array((["any"] + DrumStyle.allCases.map(\.rawValue)).map(JSONValue.string)),
                         "description": .string("\"any\" lets each take pick. " + DrumStyle.allCases.map { "\($0.rawValue): \($0.title)" }.joined(separator: ". ") + ".")]
@@ -172,6 +176,7 @@ public enum CommandSchema {
         case .setVariation: [.variation]
         case .setBassStyle: [.bassStyle]
         case .setHornStyle: [.hornStyle]
+        case .setHornVoicing: [.hornVoicing]
         case .setDrumStyle: [.drumStyle]
         case .refresh, .back, .forward: [.part]
         case .setLocked, .setMuted, .setSoloed: [.part, .on]
@@ -192,6 +197,7 @@ public enum CommandSchema {
         case .setVariation: "Set how much the parts vary from their 4-bar riff."
         case .setBassStyle: "Set the bass style. Regenerates the bass from its current take."
         case .setHornStyle: "Set the horn style. Regenerates the horns from their current take."
+        case .setHornVoicing: "Set the horn voicing. Keeps the current take's rhythm and changes its notes."
         case .setDrumStyle: "Set the drum style. Regenerates the drums from their current take."
         case .refresh: "A new take of one part, keeping the others. Horns and drums follow the bass, so a new bass take changes how they sit."
         case .refreshAll: "New takes of every part that isn't locked."

@@ -46,6 +46,15 @@ private func json(_ command: Command) throws -> JSONValue {
         }
     }
 
+    @Test func everyVoicingTheSchemaAllowsDecodes() throws {
+        guard case .object(let s) = CommandSchema.Field.hornVoicing.schema, case .array(let names)? = s["enum"] else { Issue.record("no enum"); return }
+        #expect(names.count == HornVoicing.allCases.count + 1)
+        for name in names {
+            let data = try JSONEncoder().encode(JSONValue.object(["type": "set_horn_voicing", "voicing": name]))
+            #expect(throws: Never.self) { try JSONDecoder().decode(Command.self, from: data) }
+        }
+    }
+
     @Test func theToolSchemaIsPlainJSON() throws {
         let text = CommandSchema.batch.text
         let back = try JSONDecoder().decode(JSONValue.self, from: Data(text.utf8))

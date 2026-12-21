@@ -19,6 +19,7 @@ import Testing
         doc.bassStyle = .slap
         doc.drumStyle = .halfTime
         doc.hornStyle = .stabs
+        doc.hornVoicing = .cluster
         doc.variation = 0.8
         doc.tempo = 87
         doc.swing = 0.3
@@ -85,6 +86,17 @@ import Testing
         let controls = try #require(object["controls"] as? [String: Any])
         #expect(Set(controls.keys) == ["bass", "horns", "drums"])
         #expect(object["drumStyle"] as? String == "half_time")
+    }
+
+    /// States written before the horn voicing setting have no such field.
+    @Test func aStateWithoutAVoicingReadsAsAny() throws {
+        let doc = makeDoc()
+        doc.hornVoicing = .close
+        var object = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(doc.state)) as? [String: Any])
+        #expect(object.removeValue(forKey: "hornVoicing") as? String == "close")
+        let old = try JSONDecoder().decode(DocumentState.self, from: JSONSerialization.data(withJSONObject: object))
+        try doc.restore(old)
+        #expect(doc.hornVoicing == nil)
     }
 
     @Test func badStatesAreRefusedAndChangeNothing() async throws {

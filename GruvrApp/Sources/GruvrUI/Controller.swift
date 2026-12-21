@@ -263,6 +263,11 @@ public final class Controller {
             doc.hornStyle = style
             return "Horn style: \(style.title)"
 
+        case .setHornVoicing(let voicing):
+            guard doc.hornVoicing != voicing else { return nil }
+            doc.hornVoicing = voicing
+            return "Horn voicing: \(voicing?.title ?? "Any")"
+
         case .setDrumStyle(let style):
             guard doc.drumStyle != style else { return nil }
             doc.drumStyle = style
@@ -388,7 +393,7 @@ private struct Simulation {
         case .setLocked(let part, let on):
             controls[part]!.locked = on
 
-        case .setKey, .setBassStyle, .setHornStyle, .setDrumStyle, .setMuted, .setSoloed, .play, .stop, .setLoop:
+        case .setKey, .setBassStyle, .setHornStyle, .setHornVoicing, .setDrumStyle, .setMuted, .setSoloed, .play, .stop, .setLoop:
             break
         }
         return nil

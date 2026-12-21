@@ -29,7 +29,8 @@ redesign it.
    - **Lock**, so "Refresh all" skips it.
    - **Mute / Solo.**
    - A **style** menu where relevant (Bass: Any / Sparse / Fingerstyle / Slap / Chromatic.
-     Horns: Any / Stabs / Call-and-response / Chords + punch. Drums: Any / Tight / 16th hats /
+     Horns: Any / Stabs / Call-and-response / Chords + punch, plus a **voicing** menu: Any /
+     Close / Cluster / Close 9, §5.2. Drums: Any / Tight / 16th hats /
      Ghost notes / Half-time / Four on the floor / Sparse, §6.1).
 4. **Listen:** play and stop, loop on, and a playhead across a piano roll with one lane per
    part.
@@ -286,6 +287,8 @@ dom: close [4,7,10]   cluster [9,10,16]    close9 [7,10,14]
 
 - Pick an octave so the top voice falls in the take's band: (67–74), (70–77) or (72–79).
 - From chord to chord, take the placement with the smallest top-voice move.
+- A take picks its voicing at random unless the user has chosen one. Choosing one changes the
+  pitches and keeps the rhythm.
 
 ### 5.3 Hard rules (the user stated these; never break them)
 

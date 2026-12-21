@@ -43,6 +43,8 @@ public final class GrooveDocument {
     public var bassStyle: BassStyle? = nil { didSet { if bassStyle != oldValue { regenerate() } } }
     public var hornStyle: HornStyle = .any { didSet { if hornStyle != oldValue { regenerate() } } }
     /// `nil` is "Any".
+    public var hornVoicing: HornVoicing? = nil { didSet { if hornVoicing != oldValue { regenerate() } } }
+    /// `nil` is "Any".
     public var drumStyle: DrumStyle? = nil { didSet { if drumStyle != oldValue { regenerate() } } }
     public private(set) var controls: [Part: PartControls]
 
@@ -238,6 +240,7 @@ public final class GrooveDocument {
         var harmony: HarmonyGrid
         var bassStyle: BassStyle?
         var hornForm: HornForm?
+        var hornVoicing: HornVoicing?
         var drumStyle: DrumStyle?
         var variation: Double
         var bassSeed: UInt64
@@ -249,7 +252,7 @@ public final class GrooveDocument {
     /// default, SPEC §6); refreshes vary it.
     nonisolated static func generate(_ i: Inputs, firstDrumSeed: UInt64) -> Arrangement {
         let take = BassGenerator.take(harmony: i.harmony, style: i.bassStyle, seed: i.bassSeed, variation: i.variation)
-        let horns = HornGenerator.part(harmony: i.harmony, bass: take.line, form: i.hornForm,
+        let horns = HornGenerator.part(harmony: i.harmony, bass: take.line, form: i.hornForm, voicing: i.hornVoicing,
                                        variation: i.variation, seed: i.hornSeed)
         let drums = i.drumSeed == firstDrumSeed ? DrumGenerator.standard(bass: take.line, style: i.drumStyle ?? .tight)
                                                : DrumGenerator.take(bass: take.line, style: i.drumStyle, seed: i.drumSeed)
@@ -259,7 +262,8 @@ public final class GrooveDocument {
     private func regenerate() {
         if holds > 0 { regenerateWhenReleased = true; return }
         guard let harmony, cellErrors.isEmpty else { return }
-        let inputs = Inputs(harmony: harmony, bassStyle: bassStyle, hornForm: hornStyle.form, drumStyle: drumStyle, variation: variation,
+        let inputs = Inputs(harmony: harmony, bassStyle: bassStyle, hornForm: hornStyle.form, hornVoicing: hornVoicing,
+                            drumStyle: drumStyle, variation: variation,
                             bassSeed: controls[.bass]!.history.current, hornSeed: controls[.horns]!.history.current,
                             drumSeed: controls[.drums]!.history.current)
         let firstDrum = controls[.drums]!.history.seeds[0]

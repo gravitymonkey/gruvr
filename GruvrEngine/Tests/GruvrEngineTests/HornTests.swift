@@ -94,6 +94,24 @@ import Testing
         #expect(HornVoicing.close9.template(.dominant) == [7, 10, 14])
     }
 
+    /// Choosing a voicing keeps the take: same rhythm and form, other pitches.
+    @Test func voicingCanBeChosenAndKeepsTheRhythm() {
+        let h = Progressions.grid(["Em7", "A7", "Em7", "A7"])
+        var rng = SeededRNG(seed: 1)
+        let bass = BassGenerator.buildLine(harmony: h, style: .finger, rng: &rng)
+        for seed in UInt64(1)...50 {
+            let any = HornGenerator.part(harmony: h, bass: bass, seed: seed)
+            for voicing in HornVoicing.allCases {
+                let part = HornGenerator.part(harmony: h, bass: bass, voicing: voicing, seed: seed)
+                var genes = any.genes
+                genes.voicing = voicing
+                #expect(part.genes == genes)
+                #expect(part.events.map(\.time) == any.events.map(\.time) && part.events.map(\.dur) == any.events.map(\.dur))
+                if voicing == any.genes.voicing { #expect(part == any) } else { #expect(part.events != any.events) }
+            }
+        }
+    }
+
     @Test func formCanBeChosenAndPartsAreReproducible() {
         let h = Progressions.grid(["Em7", "A7", "Em7", "A7"])
         var rng = SeededRNG(seed: 1)

@@ -18,6 +18,8 @@ public struct DocumentState: Equatable, Codable, Sendable {
     public var bassStyle: BassStyle?
     public var hornStyle: HornStyle
     /// nil is Any.
+    public var hornVoicing: HornVoicing?
+    /// nil is Any.
     public var drumStyle: DrumStyle?
     public var controls: [Part: PartControls]
 }
@@ -46,7 +48,7 @@ extension GrooveDocument {
     /// The current state.
     public var state: DocumentState {
         DocumentState(tempo: tempo, swing: swing, key: key, variation: variation, bars: bars, cells: cells,
-                      bassStyle: bassStyle, hornStyle: hornStyle, drumStyle: drumStyle, controls: controls)
+                      bassStyle: bassStyle, hornStyle: hornStyle, hornVoicing: hornVoicing, drumStyle: drumStyle, controls: controls)
     }
 
     /// Puts the document back to `state` and regenerates once. A state that doesn't hang
@@ -66,6 +68,7 @@ extension GrooveDocument {
             variation = s.variation
             bassStyle = s.bassStyle
             hornStyle = s.hornStyle
+            hornVoicing = s.hornVoicing
             drumStyle = s.drumStyle
             replaceChordsAndControls(bars: s.bars, cells: s.cells, controls: s.controls)
         }

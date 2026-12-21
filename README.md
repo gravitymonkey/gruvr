@@ -71,6 +71,9 @@ Each part has its own strip on the left, beside its lane in the piano roll:
   - Drums: Tight, 16th hats, Ghost notes, Half-time, Four on the floor, Sparse
 
   The first drum take is always the tested Tight pattern.
+- **Voicing** (horns only) picks how the three horns stack each chord: Close (3rd, 5th, 7th),
+  Cluster (7th, 9th, 3rd, or 13th, 7th, 3rd), Close 9 (5th, 7th, 9th), or **Any**. Changing
+  it keeps the take's rhythm.
 
 The line under each strip describes the current take. **Refresh all** (top right) re-rolls
 every part that isn't locked.

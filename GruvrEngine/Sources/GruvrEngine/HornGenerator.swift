@@ -19,6 +19,14 @@ public enum HornForm: String, Codable, Sendable, CaseIterable {
 public enum HornVoicing: String, Codable, Sendable, CaseIterable {
     case close, cluster, close9
 
+    public var title: String {
+        switch self {
+        case .close: "Close"
+        case .cluster: "Cluster"
+        case .close9: "Close 9"
+        }
+    }
+
     /// Semitones above the root, bottom to top. The templates are Python's min and dom
     /// shapes, with each quality's own 3rd, 5th and 7th (SPEC §3).
     public func template(_ q: ChordQuality) -> [Int] {
@@ -94,12 +102,13 @@ public enum HornGenerator {
     static let bands = [(67, 74), (70, 77), (72, 79)]
 
     /// `variation` (0-1) is the chance that a stab bar draws a new rhythm instead of
-    /// repeating the riff's: within a riff, and from one riff to the next.
-    public static func part(harmony: HarmonyGrid, bass: BassLine, form: HornForm? = nil,
+    /// repeating the riff's: within a riff, and from one riff to the next. `voicing` nil lets
+    /// the take pick; choosing one changes only the pitches, not the rhythm.
+    public static func part(harmony: HarmonyGrid, bass: BassLine, form: HornForm? = nil, voicing: HornVoicing? = nil,
                             variation: Double = Variation.default, seed: UInt64) -> HornPart {
         // Salted so a song's parts can share one seed without drawing the same numbers.
         var rng = SeededRNG(seed: seed ^ 0x4F52_4E53_4F52_4E53)
-        return makePart(harmony: harmony, bass: bass, form: form, variation: variation, rng: &rng)
+        return makePart(harmony: harmony, bass: bass, form: form, voicing: voicing, variation: variation, rng: &rng)
     }
 
     static func genes(form: HornForm?, rng: inout SeededRNG) -> HornGenes {
@@ -157,9 +166,11 @@ public enum HornGenerator {
         return out.sorted()
     }
 
-    static func makePart(harmony: HarmonyGrid, bass: BassLine, form: HornForm?, variation: Double,
+    static func makePart(harmony: HarmonyGrid, bass: BassLine, form: HornForm?, voicing chosen: HornVoicing? = nil, variation: Double,
                          rng: inout SeededRNG) -> HornPart {
-        let g = genes(form: form, rng: &rng)
+        var g = genes(form: form, rng: &rng)
+        // Set after the draws, so the rest of the take comes out the same.
+        if let chosen { g.voicing = chosen }
         let band = (g.bandLow, g.bandHigh)
         let total = harmony.totalSixteenths
         let bassOnsets = Set(bass.notes.map(\.time))

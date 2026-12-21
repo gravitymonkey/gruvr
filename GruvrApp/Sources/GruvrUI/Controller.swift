@@ -38,8 +38,23 @@ public final class Controller {
     nonisolated public static let swingRange = 0.0...0.5
     nonisolated public static let variationRange = 0.0...1.0
 
+    /// How many batches undo reaches back.
+    public static let undoLimit = 100
+
     public let doc: GrooveDocument
     @ObservationIgnored public let transport: Transport
+
+    /// One undoable batch: the document as it was on the other side of it, and what the
+    /// batch changed.
+    public struct Step: Equatable, Sendable {
+        public var state: DocumentState
+        public var changes: [String]
+    }
+
+    public private(set) var undoStack: [Step] = []
+    public private(set) var redoStack: [Step] = []
+    public var canUndo: Bool { !undoStack.isEmpty }
+    public var canRedo: Bool { !redoStack.isEmpty }
 
     public init(doc: GrooveDocument, transport: Transport) {
         self.doc = doc
@@ -60,8 +75,62 @@ public final class Controller {
                 throw CommandError(index: i, command: command, reason: reason)
             }
         }
-        let changes = doc.holdingGeneration { commands.compactMap(apply) }
+        let before = doc.state
+        var changes: [String] = []
+        var documentChanges: [String] = []
+        doc.holdingGeneration {
+            for command in commands {
+                guard let line = apply(command) else { continue }
+                changes.append(line)
+                if !command.isTransport { documentChanges.append(line) }
+            }
+        }
+        // Play, stop and loop aren't undoable, so a batch of only those records nothing.
+        if doc.state != before {
+            undoStack.append(Step(state: before, changes: documentChanges))
+            if undoStack.count > Self.undoLimit { undoStack.removeFirst(undoStack.count - Self.undoLimit) }
+            redoStack.removeAll()
+        }
         return Outcome(changes: changes)
+    }
+
+    // MARK: Undo
+
+    /// Puts the document back as it was before the last batch. Returns what was undone, or
+    /// nil if there was nothing to undo.
+    @discardableResult
+    public func undo() -> Outcome? {
+        guard let step = undoStack.popLast() else { return nil }
+        redoStack.append(Step(state: doc.state, changes: step.changes))
+        restore(step.state)
+        return Outcome(changes: step.changes.map { "Undo: \($0)" })
+    }
+
+    /// Reapplies the last undone batch.
+    @discardableResult
+    public func redo() -> Outcome? {
+        guard let step = redoStack.popLast() else { return nil }
+        undoStack.append(Step(state: doc.state, changes: step.changes))
+        restore(step.state)
+        return Outcome(changes: step.changes.map { "Redo: \($0)" })
+    }
+
+    /// For the Edit menu, e.g. "Undo Tempo 100 → 92 BPM".
+    public var undoTitle: String? { undoStack.last.map { Self.menuTitle("Undo", $0) } }
+    public var redoTitle: String? { redoStack.last.map { Self.menuTitle("Redo", $0) } }
+
+    private static func menuTitle(_ verb: String, _ step: Step) -> String {
+        guard let first = step.changes.first else { return verb }
+        return step.changes.count == 1 ? "\(verb) \(first)" : "\(verb) \(step.changes.count) Changes"
+    }
+
+    /// Snapshots on the stacks came from this document, so they always restore.
+    private func restore(_ state: DocumentState) {
+        do {
+            try doc.restore(state)
+        } catch {
+            assertionFailure("An undo snapshot failed to restore: \(error)")
+        }
     }
 
     // MARK: Applying
@@ -182,6 +251,16 @@ public final class Controller {
     }
 
     static func percent(_ x: Double) -> String { number((x * 100).rounded()) + "%" }
+}
+
+extension Command {
+    /// Play, stop and loop: they drive playback, not the document, so undo skips them.
+    public var isTransport: Bool {
+        switch self {
+        case .play, .stop, .setLoop: true
+        default: false
+        }
+    }
 }
 
 // MARK: Checking

@@ -54,7 +54,7 @@ state", alongside each part's summary line.
 ## Steps
 
 Each step lands with its tests and leaves the app working. Done so far: 1 (`Command.swift`),
-2 (`DocumentState.swift`) and 3 (`Controller.swift`).
+2 (`DocumentState.swift`), 3 (`Controller.swift`) and 4 (undo and redo in `Controller`).
 
 1. **`Command` and its JSON.** Every case round-trips through JSON; the encoded `type`
    names are fixed by a test, since an AI and saved files will depend on them.
@@ -62,11 +62,13 @@ Each step lands with its tests and leaves the app working. Done so far: 1 (`Comm
    including after refreshes, back/forward and length changes.
 3. **`Controller.perform`.** One test per command; an invalid command in a batch leaves
    everything unchanged; a batch regenerates once; the change lines read right.
-4. **Undo and redo.** Undo after a batch restores the snapshot; redo reapplies it; ⌘Z and
-   ⇧⌘Z in the Edit menu.
-5. **Move the UI onto commands.** Every key, knob and menu calls `perform`. The existing 19
-   app tests keep passing, then a check by hand in the running app. This also makes the
-   SPEC §9 shortcuts easy (B, H and D to refresh a part); add them here.
+4. **Undo and redo.** Undo after a batch restores the snapshot; redo reapplies it. The
+   ⌘Z and ⇧⌘Z menu items moved to step 5: until the panel sends commands its changes
+   don't reach the undo history, so undo from the menu would skip back past them.
+5. **Move the UI onto commands.** Every key, knob and menu calls `perform`. The existing
+   app tests keep passing, then a check by hand in the running app. Add ⌘Z and ⇧⌘Z to the
+   Edit menu here, leaving text fields their own text undo while they're being edited.
+   This also makes the SPEC §9 shortcuts easy (B, H and D to refresh a part); add them here.
 6. **Ready for an AI.** A JSON schema per command, generated from one place and tested to
    cover every case, plus `controller.stateJSON()`. With this, the AI step is just a
    prompt, a network call and the text field.

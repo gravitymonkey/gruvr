@@ -53,8 +53,8 @@ state", alongside each part's summary line.
 
 ## Steps
 
-Each step lands with its tests and leaves the app working. Done so far: 1 (`Command.swift`)
-and 2 (`DocumentState.swift`).
+Each step lands with its tests and leaves the app working. Done so far: 1 (`Command.swift`),
+2 (`DocumentState.swift`) and 3 (`Controller.swift`).
 
 1. **`Command` and its JSON.** Every case round-trips through JSON; the encoded `type`
    names are fixed by a test, since an AI and saved files will depend on them.

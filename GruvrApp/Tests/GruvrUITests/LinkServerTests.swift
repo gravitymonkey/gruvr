@@ -13,7 +13,7 @@ import Testing
         var next: UInt64 = 0
         let controller = Controller(doc: GrooveDocument(seeds: { next += 1; return next }), transport: FakeTransport())
         let handler = LinkHandler(controller: controller, appVersion: "test")
-        return (LinkServer(path: path) { handler.handle(line: $0) }, controller, path)
+        return (LinkServer(path: path) { await handler.handle(line: $0) }, controller, path)
     }
 
     /// Runs a client's blocking calls off the main actor, which has to stay free to answer.

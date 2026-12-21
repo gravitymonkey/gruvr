@@ -31,3 +31,23 @@ targets:
         CODE_SIGN_IDENTITY: "-"
         CODE_SIGN_STYLE: Manual
         ENABLE_HARDENED_RUNTIME: NO
+        # The script below builds a package outside the project, which the script sandbox forbids.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    postBuildScripts:
+      # The MCP helper (docs/mcp.md), in Contents/Helpers so one build gives both. It's a
+      # package of its own because the MCP SDK needs macOS 15, so it's built with SwiftPM in a
+      # clean environment: Xcode's settings (macOS 14, the app's SDK paths) would break it.
+      - name: Build gruvr-mcp into the bundle
+        basedOnDependencyAnalysis: false
+        script: |
+          set -euo pipefail
+          PKG="$SRCROOT/../../GruvrMCP"
+          spm() {
+            env -i HOME="$HOME" PATH="/usr/bin:/bin:/usr/sbin:/sbin" DEVELOPER_DIR="$DEVELOPER_DIR" \
+              xcrun swift build -c release --package-path "$PKG" --product gruvr-mcp "$@"
+          }
+          spm
+          DEST="$TARGET_BUILD_DIR/$CONTENTS_FOLDER_PATH/Helpers"
+          mkdir -p "$DEST"
+          cp -f "$(spm --show-bin-path)/gruvr-mcp" "$DEST/gruvr-mcp"
+          codesign --force --sign - "$DEST/gruvr-mcp"

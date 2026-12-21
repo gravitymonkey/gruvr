@@ -52,7 +52,7 @@ State is a tool rather than an MCP resource, because every client supports tools
 ## Steps
 
 Each step lands with its tests and leaves the app working. Done so far: 1 (`GruvrCommands`), 2 (`Link.swift`,
-`LinkHandler.swift`) 3 (`UnixSocket.swift`, `LinkServer.swift`) and 4 (the `GruvrMCP` package).
+`LinkHandler.swift`) 3 (`UnixSocket.swift`, `LinkServer.swift`), 4 (the `GruvrMCP` package) and 5.
 
 1. **Split out `GruvrCommands`.** A new library in the `GruvrApp` package, with no AppKit,
    audio or main actor, that holds what both the app and the helper need: `Command`,
@@ -72,7 +72,8 @@ Each step lands with its tests and leaves the app working. Done so far: 1 (`Gruv
    nothing has opened one, so a refused or no-op batch leaves no empty undo step (which
    would make the next ⌘Z do nothing). Undo and redo from the AI go through the window's
    undo manager, so they share one history with the Edit menu. Each answer carries the
-   state after the request.
+   state after the request, once any parts it changed have been regenerated, so the summary
+   lines describe the new parts.
 3. **The socket server in the app.** It listens while grüvr is open and removes a socket
    file left over from a crash. One request at a time, answered in order. When an AI change
    lands, the panel's message display shows its change lines for a few seconds, so you can
@@ -105,6 +106,16 @@ Each step lands with its tests and leaves the app working. Done so far: 1 (`Gruv
    Claude Code and the config entry for Claude Desktop. Then check it by hand in Claude
    Code: ask for changes, watch the panel follow, ⌘Z one back, and ask for something that
    gets refused, such as a tempo of 300.
+   As built: a post-build script in `project.yml` runs `swift build -c release` on
+   `GruvrMCP` with Xcode's environment cleared (its macOS 14 settings would break the
+   macOS 15 package), copies the binary into `Contents/Helpers` and signs it ad hoc; the
+   bundle's signature verifies. The helper is built for this Mac's architecture only. The
+   README covers Claude Code, Claude Desktop, Codex and the ChatGPT desktop app (which
+   shares Codex's MCP settings; ChatGPT on the web can't start local programs). Checked by
+   speaking MCP to the bundled helper with grüvr open, then by hand in Claude Code. That
+   check found answers describing the old parts (a "Tight" drum summary right after a
+   change to half-time), because parts regenerate in the background; answers now wait for
+   them.
 6. **Check the schema against Claude's tool rules.** Send `CommandSchema.batch` to Claude
    as a tool's input and check that it's accepted and used well: a few typical requests
    should produce valid batches. Adjust the descriptions if the model trips on anything.

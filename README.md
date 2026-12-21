@@ -92,6 +92,65 @@ exported, muted or not.
 
 Click the boombox at the bottom of the window to visit the project on GitHub.
 
+### 6. Use it with an AI
+
+You can ask an AI app you already use to change the song that's open in grüvr: "half-time
+drums, swing it a bit, new horn line". grüvr comes with a small MCP server,
+`gruvr-mcp`, inside the app. Your AI app starts it, and it passes the AI's requests to the
+open grüvr. It needs macOS 15 or later, and grüvr must be open.
+
+- **What the AI can do:** read the song (settings, chords, each part's style and a one-line
+  summary of what it plays), change anything on the panel, make new takes, play and stop,
+  and undo and redo. It can't hear the music, and it can't export or save.
+- **You stay in charge:** each AI change shows on the panel's display for a few seconds,
+  and ⌘Z takes it back in one step, like a change of your own.
+- **The helper's path:** if grüvr is in Applications, it's
+  `/Applications/grüvr.app/Contents/Helpers/gruvr-mcp`. Use that path below, changed to
+  wherever your copy of grüvr is.
+
+**Claude Code.** Run this once, then start a new Claude Code session:
+
+```bash
+claude mcp add --scope user gruvr -- "/Applications/grüvr.app/Contents/Helpers/gruvr-mcp"
+```
+
+**Claude Desktop.** Open **Settings ▸ Developer ▸ Edit Config**, add this to
+`claude_desktop_config.json`, and restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "gruvr": {
+      "command": "/Applications/grüvr.app/Contents/Helpers/gruvr-mcp"
+    }
+  }
+}
+```
+
+If the file already has an `mcpServers` section, add the `gruvr` entry inside it.
+
+**Codex.** Run this once:
+
+```bash
+codex mcp add gruvr -- "/Applications/grüvr.app/Contents/Helpers/gruvr-mcp"
+```
+
+Or add it to `~/.codex/config.toml` yourself:
+
+```toml
+[mcp_servers.gruvr]
+command = "/Applications/grüvr.app/Contents/Helpers/gruvr-mcp"
+```
+
+**ChatGPT (the desktop app for Mac).** It shares Codex's MCP settings, so if you've added
+grüvr to Codex it's already there. Otherwise open **Settings ▸ MCP servers**, add a server
+named `gruvr`, choose **STDIO**, and enter the helper's path as the command. ChatGPT on the
+web can't start programs on your Mac, so it can't use grüvr. OpenAI's
+[MCP guide](https://learn.chatgpt.com/docs/extend/mcp) has the current details.
+
+Then ask for something, such as "make the drums half-time and give me a new bass take". If
+grüvr isn't open, the AI is told to ask you to open it.
+
 ---
 
 ## Building grüvr

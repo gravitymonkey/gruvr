@@ -21,37 +21,39 @@ public final class LinkHandler {
 
     /// Reads one request line and returns the answer line. A line that isn't a request gets
     /// an answer with id 0 saying why.
-    public func handle(line: Data) -> Data {
+    public func handle(line: Data) async -> Data {
         let response: Link.Response
         do {
-            response = handle(try JSONDecoder().decode(Link.Request.self, from: line))
+            response = await handle(try JSONDecoder().decode(Link.Request.self, from: line))
         } catch {
             response = Link.Response(id: 0, ok: false, error: "Couldn't read the request: \(Link.describe(error))")
         }
         return (try? Link.line(response)) ?? Data("{\"id\":0,\"ok\":false,\"changes\":[]}\n".utf8)
     }
 
-    public func handle(_ request: Link.Request) -> Link.Response {
+    /// Changes are made before this first suspends; only the answer waits, for the parts to
+    /// be regenerated.
+    public func handle(_ request: Link.Request) async -> Link.Response {
         switch request.method {
         case .hello:
             return Link.Response(id: request.id, ok: true, linkVersion: Link.version, appVersion: appVersion)
 
         case .getState:
-            return answer(request, ok: true)
+            return await answer(request, ok: true)
 
         case .applyCommands:
             guard let commands = request.commands, !commands.isEmpty else {
-                return answer(request, ok: false, error: "apply_commands needs a non-empty \"commands\" list")
+                return await answer(request, ok: false, error: "apply_commands needs a non-empty \"commands\" list")
             }
             endEditing()
             // The controller registers the whole batch as one undo, in its own group.
             do {
                 let outcome = try controller.perform(commands)
                 if !outcome.changes.isEmpty { controller.announce("MCP · " + outcome.changes.joined(separator: " · ")) }
-                return answer(request, ok: true, changes: outcome.changes)
+                return await answer(request, ok: true, changes: outcome.changes)
             } catch {
                 controller.announce("MCP refused · " + error.reason)
-                return answer(request, ok: false, error: error.description)
+                return await answer(request, ok: false, error: error.description)
             }
 
         case .undo, .redo:
@@ -59,7 +61,7 @@ public final class LinkHandler {
             let undoing = request.method == .undo
             let step = undoing ? controller.undoStack.last : controller.redoStack.last
             guard let step else {
-                return answer(request, ok: false, error: undoing ? "Nothing to undo" : "Nothing to redo")
+                return await answer(request, ok: false, error: undoing ? "Nothing to undo" : "Nothing to redo")
             }
             // Through the window's undo manager when there is one, so the Edit menu and the
             // AI share one history.
@@ -71,11 +73,14 @@ public final class LinkHandler {
             let verb = undoing ? "Undo" : "Redo"
             let changes = step.changes.map { "\(verb): \($0)" }
             controller.announce("MCP · " + changes.joined(separator: " · "))
-            return answer(request, ok: true, changes: changes)
+            return await answer(request, ok: true, changes: changes)
         }
     }
 
-    private func answer(_ request: Link.Request, ok: Bool, changes: [String] = [], error: String? = nil) -> Link.Response {
-        Link.Response(id: request.id, ok: ok, changes: changes, error: error, state: controller.stateReport)
+    /// Parts regenerate in the background, so this waits for them: otherwise the state would
+    /// pair the new styles and takes with the old parts' summary lines.
+    private func answer(_ request: Link.Request, ok: Bool, changes: [String] = [], error: String? = nil) async -> Link.Response {
+        await controller.doc.settle()
+        return Link.Response(id: request.id, ok: ok, changes: changes, error: error, state: controller.stateReport)
     }
 }

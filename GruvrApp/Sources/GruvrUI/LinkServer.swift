@@ -18,15 +18,15 @@ public enum LinkServerError: Error, Equatable, CustomStringConvertible {
 }
 
 /// Listens on the local socket while grüvr is open (docs/mcp.md, step 3). Each line that
-/// comes in is handed to `handle` on the main actor, one at a time, like a click; the line it
-/// returns goes back on the same connection.
+/// comes in is handed to `handle` on the main actor, like a click; the line it returns goes back
+/// on the same connection, which reads its next line only after that.
 public final class LinkServer: @unchecked Sendable {
     public let path: String
-    private let handle: @MainActor @Sendable (Data) -> Data
+    private let handle: @MainActor @Sendable (Data) async -> Data
     private let lock = NSLock()
     private var source: DispatchSourceRead?
 
-    public init(path: String = Link.socketPath, handle: @escaping @MainActor @Sendable (Data) -> Data) {
+    public init(path: String = Link.socketPath, handle: @escaping @MainActor @Sendable (Data) async -> Data) {
         self.path = path
         self.handle = handle
     }
@@ -93,9 +93,22 @@ public final class LinkServer: @unchecked Sendable {
         var reader = LineReader(fd: fd)
         while let line = try? reader.next() {
             guard line.contains(where: { !Set<UInt8>([32, 9, 13]).contains($0) }) else { continue }
-            let handle = self.handle
-            let answer = DispatchQueue.main.sync { MainActor.assumeIsolated { handle(line) } }
+            let answer = waitForAnswer(to: line)
             guard (try? UnixSocket.writeAll(fd, answer)) != nil else { return }
         }
+    }
+
+    /// Blocks this connection's own thread, never the main one, until `handle` answers.
+    private func waitForAnswer(to line: Data) -> Data {
+        final class Box: @unchecked Sendable { var answer = Data() }
+        let box = Box()
+        let done = DispatchSemaphore(value: 0)
+        let handle = self.handle
+        Task { @MainActor in
+            box.answer = await handle(line)
+            done.signal()
+        }
+        done.wait()
+        return box.answer
     }
 }

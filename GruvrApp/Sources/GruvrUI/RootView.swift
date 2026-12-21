@@ -62,7 +62,7 @@ public struct RootView: View {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
         let handler = LinkHandler(controller: controller, appVersion: version,
                                   endEditing: { NSApp.keyWindow?.makeFirstResponder(nil) })
-        let server = LinkServer { line in handler.handle(line: line) }
+        let server = LinkServer { line in await handler.handle(line: line) }
         do {
             try server.start()
             link = server

@@ -54,7 +54,8 @@ state", alongside each part's summary line.
 ## Steps
 
 Each step lands with its tests and leaves the app working. Done so far: 1 (`Command.swift`),
-2 (`DocumentState.swift`), 3 (`Controller.swift`) and 4 (undo and redo in `Controller`).
+2 (`DocumentState.swift`), 3 (`Controller.swift`), 4 (undo and redo in `Controller`) and 5 (the panel sends
+commands; `PanelKeys.swift` for the single-key shortcuts).
 
 1. **`Command` and its JSON.** Every case round-trips through JSON; the encoded `type`
    names are fixed by a test, since an AI and saved files will depend on them.

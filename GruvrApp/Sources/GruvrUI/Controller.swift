@@ -51,6 +51,14 @@ public final class Controller {
         public var changes: [String]
     }
 
+    /// The window's undo manager. When set, each undoable batch is registered with it, so
+    /// the Edit menu's Undo and Redo (⌘Z, ⇧⌘Z) step through batches, while a text field
+    /// being typed in keeps its own undo. Tests leave it nil.
+    @ObservationIgnored public weak var undoManager: UndoManager?
+
+    /// Why the panel's last command was refused, until one goes through.
+    public private(set) var refusal: String?
+
     public private(set) var undoStack: [Step] = []
     public private(set) var redoStack: [Step] = []
     public var canUndo: Bool { !undoStack.isEmpty }
@@ -90,8 +98,40 @@ public final class Controller {
             undoStack.append(Step(state: before, changes: documentChanges))
             if undoStack.count > Self.undoLimit { undoStack.removeFirst(undoStack.count - Self.undoLimit) }
             redoStack.removeAll()
+            if let undoManager { link(undoManager, name: Self.actionName(documentChanges), undoing: true) }
         }
         return Outcome(changes: changes)
+    }
+
+    /// Performs commands from the panel: a refusal is kept in `refusal` for the panel to
+    /// show, and also returned for a control that shows it in place.
+    @discardableResult
+    public func send(_ commands: Command...) -> CommandError? {
+        do {
+            try perform(commands)
+            refusal = nil
+            return nil
+        } catch {
+            refusal = error.reason
+            return error
+        }
+    }
+
+    /// Registers one undo (or redo) with the window's undo manager. Running it registers the
+    /// opposite, so the menu can go back and forth.
+    private func link(_ manager: UndoManager, name: String, undoing: Bool) {
+        manager.registerUndo(withTarget: self) { controller in
+            MainActor.assumeIsolated {
+                guard (undoing ? controller.undo() : controller.redo()) != nil else { return }
+                controller.link(manager, name: name, undoing: !undoing)
+            }
+        }
+        manager.setActionName(name)
+    }
+
+    /// The menu's name for a batch: its one change, or a count.
+    static func actionName(_ changes: [String]) -> String {
+        changes.count == 1 ? changes[0] : "\(changes.count) Changes"
     }
 
     // MARK: Undo
@@ -120,8 +160,7 @@ public final class Controller {
     public var redoTitle: String? { redoStack.last.map { Self.menuTitle("Redo", $0) } }
 
     private static func menuTitle(_ verb: String, _ step: Step) -> String {
-        guard let first = step.changes.first else { return verb }
-        return step.changes.count == 1 ? "\(verb) \(first)" : "\(verb) \(step.changes.count) Changes"
+        step.changes.isEmpty ? verb : "\(verb) \(actionName(step.changes))"
     }
 
     /// Snapshots on the stacks came from this document, so they always restore.

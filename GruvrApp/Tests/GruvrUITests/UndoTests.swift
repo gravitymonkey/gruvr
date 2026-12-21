@@ -106,3 +106,59 @@ import Testing
         #expect(c.undoStack.first?.state.tempo == 60)
     }
 }
+
+/// The Edit menu's Undo and Redo, through a real undo manager.
+@MainActor @Suite struct UndoManagerTests {
+    @Test func theMenuStepsThroughBatches() throws {
+        var next: UInt64 = 0
+        let doc = GrooveDocument(seeds: { next += 1; return next })
+        let c = Controller(doc: doc, transport: FakeTransport())
+        let manager = UndoManager()
+        manager.groupsByEvent = false
+        c.undoManager = manager
+
+        func send(_ commands: Command...) throws {
+            manager.beginUndoGrouping()
+            try c.perform(commands)
+            manager.endUndoGrouping()
+        }
+        try send(.setTempo(90))
+        try send(.setSwing(0.2), .setKey("G"))
+        // Not undoable, so it registers nothing. (Sent outside a group: in the app the
+        // manager opens a group only when something registers.)
+        try c.perform([.play])
+        #expect(manager.undoActionName == "2 Changes")
+
+        manager.undo()
+        #expect(doc.swing == 0 && doc.key == "" && doc.tempo == 90)
+        #expect(manager.undoActionName == "Tempo 100 → 90 BPM")
+        #expect(manager.redoActionName == "2 Changes")
+        manager.undo()
+        #expect(doc.tempo == 100 && !manager.canUndo)
+
+        manager.redo()
+        manager.redo()
+        #expect(doc.tempo == 90 && doc.swing == 0.2 && !manager.canRedo)
+        manager.undo()
+        #expect(doc.swing == 0 && manager.canRedo)
+    }
+
+    @Test func sendKeepsTheRefusalForThePanel() {
+        let c = Controller(doc: GrooveDocument(), transport: FakeTransport())
+        #expect(c.send(.setTempo(300))?.reason == "Tempo must be from 40 to 240 BPM")
+        #expect(c.refusal == "Tempo must be from 40 to 240 BPM")
+        #expect(c.send(.setTempo(120)) == nil)
+        #expect(c.refusal == nil)
+    }
+
+    @Test func panelKeys() {
+        #expect(PanelKeys.command(for: " ", isPlaying: false, canPlay: true) == .play)
+        #expect(PanelKeys.command(for: " ", isPlaying: true, canPlay: true) == .stop)
+        #expect(PanelKeys.command(for: " ", isPlaying: false, canPlay: false) == nil)
+        #expect(PanelKeys.command(for: "b", isPlaying: false, canPlay: true) == .refresh(.bass))
+        #expect(PanelKeys.command(for: "H", isPlaying: false, canPlay: true) == .refresh(.horns))
+        #expect(PanelKeys.command(for: "d", isPlaying: false, canPlay: true) == .refresh(.drums))
+        #expect(PanelKeys.command(for: "x", isPlaying: false, canPlay: true) == nil)
+        #expect(Part.allCases.map(PanelKeys.key) == ["b", "h", "d"])
+    }
+}

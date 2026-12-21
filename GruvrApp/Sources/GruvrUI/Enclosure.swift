@@ -149,7 +149,12 @@ struct WindowConfigurator: NSViewRepresentable {
             window.standardWindowButton(.zoomButton)?.isHidden = true
             window.isMovableByWindowBackground = true
             window.setContentSize(Enclosure.size)
-            DispatchQueue.main.async { window.invalidateShadow() }
+            DispatchQueue.main.async {
+                window.invalidateShadow()
+                // AppKit puts the cursor in the first text field (Tempo). Start with none, so
+                // ⌘Z, space and B/H/D act on the panel rather than on a field.
+                window.makeFirstResponder(nil)
+            }
         }
     }
 }

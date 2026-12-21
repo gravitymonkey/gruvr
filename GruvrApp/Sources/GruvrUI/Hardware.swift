@@ -122,6 +122,9 @@ struct LCDField: View {
     var prompt: String = ""
     var size: CGFloat = 14
     var alignment: TextAlignment = .center
+    /// Called on Return and when focus leaves, so a change lands once, not per letter.
+    var onCommit: (() -> Void)? = nil
+    @FocusState private var focused: Bool
 
     var body: some View {
         LCD {
@@ -129,6 +132,9 @@ struct LCDField: View {
                 .textFieldStyle(.plain)
                 .font(HW.lcdFont(size))
                 .multilineTextAlignment(alignment)
+                .focused($focused)
+                .onSubmit { onCommit?(); focused = false }
+                .onChange(of: focused) { if !focused { onCommit?() } }
         }
     }
 }

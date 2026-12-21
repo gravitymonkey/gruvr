@@ -4,8 +4,9 @@ import SwiftUI
 /// Each part's channel strip on the left, beside its lane on the display. The lanes sit
 /// under a chord lane, scroll together and share one playhead.
 struct ArrangementView: View {
-    let doc: GrooveDocument
+    let controller: Controller
     let player: Player
+    private var doc: GrooveDocument { controller.doc }
 
     /// The shortest a part's lane gets; lanes grow to fill the panel when the chord grid
     /// is short.
@@ -34,7 +35,7 @@ struct ArrangementView: View {
                 }
                 .frame(height: Self.chordLaneHeight - 6)
                 ForEach(Part.allCases) { part in
-                    PartPanel(doc: doc, part: part)
+                    PartPanel(controller: controller, part: part)
                         .frame(height: laneHeight - 6)
                 }
             }
@@ -95,8 +96,9 @@ struct ArrangementView: View {
 // MARK: - Channel strips
 
 struct PartPanel: View {
-    let doc: GrooveDocument
+    let controller: Controller
     let part: Part
+    private var doc: GrooveDocument { controller.doc }
 
     var body: some View {
         let c = doc.control(part)
@@ -120,19 +122,19 @@ struct PartPanel: View {
                     }
                 }
                 HStack(spacing: 5) {
-                    Button { doc.back(part) } label: { Image(systemName: "backward.fill") }
+                    Button { controller.send(.back(part)) } label: { Image(systemName: "backward.fill") }
                         .disabled(!c.history.canGoBack)
                         .help("Previous take")
-                    Button { doc.refresh(part) } label: { Label("REFRESH", systemImage: "arrow.clockwise") }
+                    Button { controller.send(.refresh(part)) } label: { Label("REFRESH", systemImage: "arrow.clockwise") }
                         .buttonStyle(KeyStyle(face: HW.cream, minWidth: 92, height: 34))
-                        .help("A new take of this part only")
-                    Button { doc.forward(part) } label: { Image(systemName: "forward.fill") }
+                        .help("A new take of this part only (\(PanelKeys.key(for: part).uppercased()))")
+                    Button { controller.send(.forward(part)) } label: { Image(systemName: "forward.fill") }
                         .disabled(!c.history.canGoForward)
                         .help("Next take")
                     Spacer(minLength: 4)
-                    toggle("LOCK", HW.ledAmber, "Lock: Refresh all skips this part", c.locked) { doc.setLocked(part, $0) }
-                    toggle("MUTE", HW.ledRed, "Mute", c.muted) { doc.setMuted(part, $0) }
-                    toggle("SOLO", HW.ledGreen, "Solo", c.soloed) { doc.setSoloed(part, $0) }
+                    toggle("LOCK", HW.ledAmber, "Lock: Refresh all skips this part", c.locked) { controller.send(.setLocked(part, $0)) }
+                    toggle("MUTE", HW.ledRed, "Mute", c.muted) { controller.send(.setMuted(part, $0)) }
+                    toggle("SOLO", HW.ledGreen, "Solo", c.soloed) { controller.send(.setSoloed(part, $0)) }
                 }
                 .buttonStyle(KeyStyle(minWidth: 28, height: 34))
                 .font(.system(size: 9))
@@ -165,20 +167,20 @@ struct PartPanel: View {
         switch part {
         case .bass:
             Silk("Style")
-            LCDMenu(selection: Binding(get: { doc.bassStyle }, set: { doc.bassStyle = $0 }),
+            LCDMenu(selection: Binding(get: { doc.bassStyle }, set: { controller.send(.setBassStyle($0)) }),
                     label: (doc.bassStyle?.rawValue ?? "any").uppercased(), width: 150) {
                 Text("Any").tag(BassStyle?.none)
                 ForEach(BassStyle.allCases, id: \.self) { Text($0.rawValue.capitalized).tag(BassStyle?.some($0)) }
             }
         case .horns:
             Silk("Style")
-            LCDMenu(selection: Binding(get: { doc.hornStyle }, set: { doc.hornStyle = $0 }),
+            LCDMenu(selection: Binding(get: { doc.hornStyle }, set: { controller.send(.setHornStyle($0)) }),
                     label: doc.hornStyle.title.uppercased(), width: 150) {
                 ForEach(HornStyle.allCases) { Text($0.title).tag($0) }
             }
         case .drums:
             Silk("Style")
-            LCDMenu(selection: Binding(get: { doc.drumStyle }, set: { doc.drumStyle = $0 }),
+            LCDMenu(selection: Binding(get: { doc.drumStyle }, set: { controller.send(.setDrumStyle($0)) }),
                     label: (doc.drumStyle?.title ?? "Any").uppercased(), width: 150) {
                 Text("Any").tag(DrumStyle?.none)
                 ForEach(DrumStyle.allCases, id: \.self) { Text($0.title).tag(DrumStyle?.some($0)) }

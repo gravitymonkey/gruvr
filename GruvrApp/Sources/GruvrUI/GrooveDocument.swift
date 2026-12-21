@@ -42,7 +42,7 @@ public struct Arrangement: Equatable, Sendable {
 @MainActor
 @Observable
 public final class GrooveDocument {
-    public static let barChoices = [4, 8, 12, 16, 20, 24, 28, 32]
+    nonisolated public static let barChoices = [4, 8, 12, 16, 20, 24, 28, 32]
 
     // MARK: Settings
     /// Tempo and swing change only playback and export, not the notes.
@@ -79,6 +79,11 @@ public final class GrooveDocument {
     private let newSeed: () -> UInt64
     private var generation = 0
     private var pending: Task<Void, Never>?
+    /// While above 0, changes don't regenerate; the last hold to end regenerates once.
+    private var holds = 0
+    private var regenerateWhenReleased = false
+    /// How many generations have started (tests check a batch regenerates once).
+    var generationsStarted: Int { generation }
 
     /// `seeds` picks seeds for new takes (tests pass a fixed sequence).
     public init(bars: Int = 8, progression: String = "Em7 | A7 | Em7 | A7 | Cmaj7 | B7 | Em7 | Em7 A7",
@@ -227,6 +232,28 @@ public final class GrooveDocument {
 
     public var settings: SongSettings { SongSettings(tempo: tempo, swing: swing, key: key) }
 
+    /// Replaces the chords, length and every part's takes and switches at once (for
+    /// `restore`; the caller has checked they fit together).
+    func replaceChordsAndControls(bars: Int, cells: [String], controls: [Part: PartControls]) {
+        self.bars = bars
+        self.cells = cells
+        self.controls = controls
+        reparse()
+    }
+
+    /// Runs `body` with generation held, then regenerates once if anything asked to.
+    func holdingGeneration<T>(_ body: () throws -> T) rethrows -> T {
+        holds += 1
+        defer {
+            holds -= 1
+            if holds == 0, regenerateWhenReleased {
+                regenerateWhenReleased = false
+                regenerate()
+            }
+        }
+        return try body()
+    }
+
     // MARK: Generation
 
     /// What a generation needs, captured on the main actor.
@@ -253,6 +280,7 @@ public final class GrooveDocument {
     }
 
     private func regenerate() {
+        if holds > 0 { regenerateWhenReleased = true; return }
         guard let harmony, cellErrors.isEmpty else { return }
         let inputs = Inputs(harmony: harmony, bassStyle: bassStyle, hornForm: hornStyle.form, drumStyle: drumStyle, variation: variation,
                             bassSeed: controls[.bass]!.history.current, hornSeed: controls[.horns]!.history.current,

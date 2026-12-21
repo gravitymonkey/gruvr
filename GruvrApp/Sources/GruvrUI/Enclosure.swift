@@ -51,7 +51,20 @@ struct Chin: View {
     var body: some View {
         HStack(spacing: 28) {
             Grille().frame(width: 260, height: 26)
-            // A cream nameplate, like the app icon, so the boombox's dark body reads on the chassis.
+            Nameplate()
+            Grille().frame(width: 260, height: 26)
+        }
+    }
+}
+
+/// The boombox logo on a cream plate, like the app icon, so its dark body reads on the
+/// chassis. Clicking it opens the project's GitHub page.
+struct Nameplate: View {
+    static let projectURL = URL(string: "https://github.com/gravitymonkey/gruvr")!
+    @State private var hovering = false
+
+    var body: some View {
+        Link(destination: Self.projectURL) {
             Logo()
                 .frame(height: 36)
                 .padding(.horizontal, 10)
@@ -61,9 +74,18 @@ struct Chin: View {
                         .fill(LinearGradient(colors: [Color(red: 0.98, green: 0.97, blue: 0.93),
                                                       Color(red: 0.91, green: 0.88, blue: 0.82)],
                                              startPoint: .top, endPoint: .bottom))
-                        .shadow(color: .black.opacity(0.6), radius: 2, y: 1)
+                        .shadow(color: .black.opacity(hovering ? 0.8 : 0.6), radius: hovering ? 4 : 2, y: 1)
                 )
-            Grille().frame(width: 260, height: 26)
+                .scaleEffect(hovering ? 1.04 : 1)
+                .animation(.easeOut(duration: 0.12), value: hovering)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("grüvr on GitHub")
+        .accessibilityLabel("grüvr on GitHub")
+        .onHover { inside in
+            hovering = inside
+            if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
         }
     }
 }

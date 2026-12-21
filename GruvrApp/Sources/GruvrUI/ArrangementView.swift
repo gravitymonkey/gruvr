@@ -188,23 +188,7 @@ struct PartPanel: View {
         }
     }
 
-    private var summary: String {
-        guard let a = doc.arrangement else { return " " }
-        switch part {
-        case .bass:
-            let fills = zip(a.bass.fillBars, a.bass.fills.compactMap { $0 })
-                .map { "bar \($0 + 1) \($1.rawValue.replacingOccurrences(of: "_", with: " "))" }
-            return "\(a.bass.style.rawValue) · fill \(fills.joined(separator: ", "))"
-                + (a.bass.lateShifts > 0 ? " · laid back" : "")
-        case .horns:
-            let g = a.horns.genes
-            return "\(HornStyle.allCases.first { $0.form == g.form }?.title ?? "Pads") · \(g.voicing.rawValue) voicing"
-                + (g.emphasis ? " · lands with the bass" : "")
-        case .drums:
-            return "\(a.drums.style.title) · \(a.drums.accent.rawValue) hat accents"
-                + (a.drums.fillBars.isEmpty ? "" : " · snare fill bar \(a.drums.fillBars.map { "\($0 + 1)" }.joined(separator: ", "))")
-        }
-    }
+    private var summary: String { doc.arrangement?.summary(of: part) ?? " " }
 }
 
 // MARK: - Lanes

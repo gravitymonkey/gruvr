@@ -53,9 +53,9 @@ state", alongside each part's summary line.
 
 ## Steps
 
-Each step lands with its tests and leaves the app working. Done so far: 1 (`Command.swift`),
-2 (`DocumentState.swift`), 3 (`Controller.swift`), 4 (undo and redo in `Controller`) and 5 (the panel sends
-commands; `PanelKeys.swift` for the single-key shortcuts).
+Each step lands with its tests and leaves the app working. All six are done:
+`Command.swift`, `DocumentState.swift`, `Controller.swift` (with undo), the panel on
+commands with `PanelKeys.swift`, and `CommandSchema.swift` with `StateReport.swift`.
 
 1. **`Command` and its JSON.** Every case round-trips through JSON; the encoded `type`
    names are fixed by a test, since an AI and saved files will depend on them.
@@ -73,6 +73,11 @@ commands; `PanelKeys.swift` for the single-key shortcuts).
 6. **Ready for an AI.** A JSON schema per command, generated from one place and tested to
    cover every case, plus `controller.stateJSON()`. With this, the AI step is just a
    prompt, a network call and the text field.
+   `CommandSchema.batch` is the input of one tool, `{"commands": [...]}`; tests check
+   every command against it and that its limits match the controller's.
+   `controller.stateJSON()` reports values in the commands' own names and units, plus
+   each part's summary line and what ⌘Z would take back. Not yet checked against any AI
+   provider's rules for tool schemas; do that in the AI step.
 
 ## Decisions to confirm
 

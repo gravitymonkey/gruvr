@@ -5,7 +5,7 @@ import Testing
 
 /// The JSON for every command. Anything that drives grüvr (an AI's tool calls, saved files)
 /// relies on these exact shapes, so a change here is a breaking change.
-private let pinned: [(Command, String)] = [
+let pinned: [(Command, String)] = [
     (.setProgression("Em7 | A7"), #"{"text":"Em7 | A7","type":"set_progression"}"#),
     (.setChord(bar: 2, beat: 3, chord: "D9"), #"{"bar":2,"beat":3,"chord":"D9","type":"set_chord"}"#),
     (.setBars(12), #"{"bars":12,"type":"set_bars"}"#),

@@ -285,11 +285,11 @@ public final class Controller {
     }
 
     /// "92", or "92.5" when it isn't whole.
-    static func number(_ x: Double) -> String {
+    nonisolated static func number(_ x: Double) -> String {
         x == x.rounded() ? String(Int(x)) : String(format: "%g", x)
     }
 
-    static func percent(_ x: Double) -> String { number((x * 100).rounded()) + "%" }
+    nonisolated static func percent(_ x: Double) -> String { number((x * 100).rounded()) + "%" }
 }
 
 extension Command {

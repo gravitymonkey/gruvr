@@ -52,7 +52,7 @@ State is a tool rather than an MCP resource, because every client supports tools
 ## Steps
 
 Each step lands with its tests and leaves the app working. Done so far: 1 (`GruvrCommands`), 2 (`Link.swift`,
-`LinkHandler.swift`) 3 (`UnixSocket.swift`, `LinkServer.swift`), 4 (the `GruvrMCP` package) and 5.
+`LinkHandler.swift`) 3 (`UnixSocket.swift`, `LinkServer.swift`), 4 (the `GruvrMCP` package), 5 and 6. The plan is complete.
 
 1. **Split out `GruvrCommands`.** A new library in the `GruvrApp` package, with no AppKit,
    audio or main actor, that holds what both the app and the helper need: `Command`,
@@ -119,6 +119,13 @@ Each step lands with its tests and leaves the app working. Done so far: 1 (`Gruv
 6. **Check the schema against Claude's tool rules.** Send `CommandSchema.batch` to Claude
    as a tool's input and check that it's accepted and used well: a few typical requests
    should produce valid batches. Adjust the descriptions if the model trips on anything.
+   As built: no changes were needed. Every tool schema is valid JSON Schema 2020-12 with an
+   object at the top, which is all Claude asks of a non-strict tool (MCP tools aren't
+   strict), and Claude Code accepted them. Sample batches check out: a batch using nine
+   kinds of command passes; a tempo of 300, an unknown style, an extra field, a bar count
+   that isn't a choice, an empty list and swing given as a percentage are all rejected by
+   the schema itself. Everyday requests tried by hand in Claude Code ("half-time drums,
+   swing it a bit, new horn line" and others) produced good batches.
 
 ## Decisions to confirm
 

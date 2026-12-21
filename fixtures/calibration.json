@@ -1,0 +1,128 @@
+{
+ "_readme": "Statistics of the Python reference generator. TESTS COMPARE AGAINST 'targets' (the top quarter of candidates after scoring: what the app actually plays), medians within \u00b115%. 'bass_all_candidates' (before scoring) is context only, useful for checking the raw generator before the scorer is ported. Generated with funkbass.STYLE_W (chromatic 0.60), 1200 bass candidates, 800 horn parts.",
+ "targets": {
+  "bass": {
+   "pitched_notes_per_bar_before_turnaround": {
+    "p10": 3.69,
+    "median": 4.57,
+    "p90": 6.0
+   },
+   "ghost_notes_per_bar": {
+    "p10": 0.75,
+    "median": 1.75,
+    "p90": 2.75
+   },
+   "mean_note_length_16ths": {
+    "p10": 1.0,
+    "median": 1.14,
+    "p90": 1.4
+   },
+   "turnaround_notes": {
+    "p10": 4.0,
+    "median": 5.0,
+    "p90": 6.0
+   },
+   "syncopation_lhl_per_bar": {
+    "p10": 2.5,
+    "median": 3.75,
+    "p90": 4.5
+   },
+   "root_or_fifth_share": {
+    "p10": 0.28,
+    "median": 0.42,
+    "p90": 0.53
+   },
+   "stepwise_share": {
+    "p10": 0.48,
+    "median": 0.67,
+    "p90": 0.88
+   },
+   "octave_jump_share": {
+    "p10": 0.0,
+    "median": 0.0,
+    "p90": 0.12
+   },
+   "share_with_late_shifts": 0.48,
+   "share_with_note_on_beat_2": 0.12,
+   "style_mix": {
+    "slap": 0.16,
+    "finger": 0.23,
+    "chromatic": 0.25,
+    "sparse": 0.36
+   }
+  },
+  "horns": {
+   "form_shares": {
+    "pads": 0.06,
+    "stabs": 0.39,
+    "call": 0.35,
+    "pad_punch": 0.2
+   },
+   "stabs_per_bar": {
+    "p10": 0.75,
+    "median": 1.25,
+    "p90": 2.53
+   },
+   "voicing_types": [
+    "close",
+    "close9",
+    "cluster"
+   ],
+   "hard_rules": {
+    "stab_slots_allowed": "1-12, never 13-15",
+    "chords_start_on_change": true,
+    "voicing_span_semitones_max": 7
+   }
+  }
+ },
+ "bass_all_candidates": {
+  "pitched_notes_per_bar_before_turnaround": {
+   "p10": 2.86,
+   "median": 4.57,
+   "p90": 6.29
+  },
+  "ghost_notes_per_bar": {
+   "p10": 0.0,
+   "median": 1.25,
+   "p90": 2.75
+  },
+  "mean_note_length_16ths": {
+   "p10": 1.0,
+   "median": 1.15,
+   "p90": 1.5
+  },
+  "turnaround_notes": {
+   "p10": 4.0,
+   "median": 5.0,
+   "p90": 6.0
+  },
+  "syncopation_lhl_per_bar": {
+   "p10": 1.5,
+   "median": 3.75,
+   "p90": 6.0
+  },
+  "root_or_fifth_share": {
+   "p10": 0.28,
+   "median": 0.43,
+   "p90": 0.59
+  },
+  "stepwise_share": {
+   "p10": 0.39,
+   "median": 0.58,
+   "p90": 0.82
+  },
+  "octave_jump_share": {
+   "p10": 0.0,
+   "median": 0.0,
+   "p90": 0.17
+  },
+  "share_with_late_shifts": 0.39,
+  "share_with_note_on_beat_2": 0.07,
+  "style_mix": {
+   "slap": 0.19,
+   "finger": 0.31,
+   "chromatic": 0.24,
+   "sparse": 0.26
+  }
+ }
+}

@@ -1,0 +1,170 @@
+[
+ {
+  "batch": "h1b",
+  "pair": 1,
+  "a": 3,
+  "b": 5,
+  "winner": "a"
+ },
+ {
+  "batch": "h1b",
+  "pair": 2,
+  "a": 2,
+  "b": 11,
+  "winner": "b"
+ },
+ {
+  "batch": "h1b",
+  "pair": 3,
+  "a": 5,
+  "b": 8,
+  "winner": "tie"
+ },
+ {
+  "batch": "h1b",
+  "pair": 4,
+  "a": 8,
+  "b": 9,
+  "winner": "a"
+ },
+ {
+  "batch": "h1b",
+  "pair": 5,
+  "a": 3,
+  "b": 4,
+  "winner": "a"
+ },
+ {
+  "batch": "h1b",
+  "pair": 6,
+  "a": 4,
+  "b": 6,
+  "winner": "a"
+ },
+ {
+  "batch": "h1b",
+  "pair": 7,
+  "a": 7,
+  "b": 12,
+  "winner": "b"
+ },
+ {
+  "batch": "h1b",
+  "pair": 8,
+  "a": 10,
+  "b": 12,
+  "winner": "tie"
+ },
+ {
+  "batch": "h1b",
+  "pair": 9,
+  "a": 1,
+  "b": 9,
+  "winner": "a"
+ },
+ {
+  "batch": "h1b",
+  "pair": 10,
+  "a": 7,
+  "b": 11,
+  "winner": "a"
+ },
+ {
+  "batch": "h1b",
+  "pair": 11,
+  "a": 1,
+  "b": 10,
+  "winner": "b"
+ },
+ {
+  "batch": "h1b",
+  "pair": 12,
+  "a": 2,
+  "b": 6,
+  "winner": "a"
+ },
+ {
+  "batch": "h2",
+  "pair": 1,
+  "a": 1,
+  "b": 7,
+  "winner": "a"
+ },
+ {
+  "batch": "h2",
+  "pair": 2,
+  "a": 10,
+  "b": 2,
+  "winner": "b"
+ },
+ {
+  "batch": "h2",
+  "pair": 3,
+  "a": 1,
+  "b": 2,
+  "winner": "a"
+ },
+ {
+  "batch": "h2",
+  "pair": 4,
+  "a": 4,
+  "b": 6,
+  "winner": "b"
+ },
+ {
+  "batch": "h2",
+  "pair": 5,
+  "a": 3,
+  "b": 8,
+  "winner": "b"
+ },
+ {
+  "batch": "h2",
+  "pair": 6,
+  "a": 12,
+  "b": 4,
+  "winner": "b"
+ },
+ {
+  "batch": "h2",
+  "pair": 7,
+  "a": 5,
+  "b": 8,
+  "winner": "b"
+ },
+ {
+  "batch": "h2",
+  "pair": 8,
+  "a": 3,
+  "b": 6,
+  "winner": "b"
+ },
+ {
+  "batch": "h2",
+  "pair": 9,
+  "a": 2,
+  "b": 7,
+  "winner": "a"
+ },
+ {
+  "batch": "h2",
+  "pair": 10,
+  "a": 9,
+  "b": 1,
+  "winner": "b"
+ },
+ {
+  "batch": "h2",
+  "pair": 11,
+  "a": 4,
+  "b": 5,
+  "winner": "a"
+ },
+ {
+  "batch": "h2",
+  "pair": 12,
+  "a": 3,
+  "b": 11,
+  "winner": "a"
+ }
+]

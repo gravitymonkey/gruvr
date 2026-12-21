@@ -1,0 +1,3 @@
+# Python reference implementation (only needed to run the reference, not to build the app)
+numpy
+scipy

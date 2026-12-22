@@ -17,7 +17,6 @@ struct ArrangementView: View {
     static var pointsPerBar: CGFloat { pointsPerSixteenth * 16 }
     static func barID(_ bar: Int) -> String { "bar-\(bar)" }
 
-    @State private var visibleWidth: CGFloat = 0
 
     var body: some View {
         GeometryReader { geo in
@@ -72,11 +71,9 @@ struct ArrangementView: View {
             }
         }
         .scrollIndicators(.visible)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { visibleWidth = $0 }
         .background {
             if let a = doc.arrangement {
-                PlayheadFollower(player: player, proxy: proxy, visibleWidth: visibleWidth,
-                                 bars: a.harmony.totalSixteenths / 16)
+                PlayheadFollower(player: player, proxy: proxy, bars: a.harmony.totalSixteenths / 16)
             }
         }
         }
@@ -324,11 +321,15 @@ private struct BarAnchors: View {
 /// Keeps the playhead on screen while playing by turning the display a page at a time, the
 /// way a DAW's "catch playhead" does: when the playhead reaches the last visible bar the
 /// view jumps on, keeping that bar in sight at the left as context.
+///
+/// It sits behind the scroll view at the same size, and measures the visible width itself:
+/// a width measured by the scroll view and passed in stopped reaching it (it stayed 0, so
+/// the display never moved).
 struct PlayheadFollower: View {
     let player: Player
     let proxy: ScrollViewProxy
-    let visibleWidth: CGFloat
     let bars: Int
+    @State private var visibleWidth: CGFloat = 0
 
     var body: some View {
         TimelineView(.animation(paused: !player.isPlaying)) { _ in
@@ -343,12 +344,13 @@ struct PlayheadFollower: View {
                     }
                 }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { visibleWidth = $0 }
         .allowsHitTesting(false)
     }
 
     /// The first bar to show for a playhead in `bar`, or nil when not playing (so the user
     /// can scroll freely).
-    static func pageStart(bar: Int, bars: Int, visibleBars: Int, playing: Bool) -> Int? {
+    nonisolated static func pageStart(bar: Int, bars: Int, visibleBars: Int, playing: Bool) -> Int? {
         guard playing, visibleBars > 0 else { return nil }
         if bars <= visibleBars { return 0 }
         let stride = max(1, visibleBars - 1)
